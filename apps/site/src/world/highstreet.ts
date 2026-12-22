@@ -2,6 +2,7 @@ import type { Add, Palette } from './city';
 import { drawTree } from './city';
 import { drawFigure } from './figure';
 import { clamp, mix, random, type Painter, type Point3, type Shades } from './iso';
+import type { Solid, Sprites } from './sprites';
 
 /** The café terrace on Balewadi High Street, along the front of the shopping building. */
 const Y0 = -33;
@@ -35,16 +36,23 @@ export function drawHighStreetGround(p: Painter, c: Palette) {
   p.quads(seams, mix('#a78a6c', c.road, 0.35));
 }
 
-export function drawHighStreet(p: Painter, add: Add, t: number, c: Palette) {
+const block = (x0: number, y0: number, x1: number, y1: number, h: number, pad: number): Solid => ({ outline: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], h, pad });
+const FRONTS = Array.from({ length: 10 }, (_, i) => Y0 + i * 11.5)
+  .filter((y) => y < Y1 - 6)
+  .map((y) => ({ y, solid: block(wall(y + 5), y, wall(y + 5) + 4, y + 11.5, 5, 0.6) }));
+const TABLE_SOLIDS = TABLES.map((q) => block(q.x - 2, q.y - 2, q.x + 2, q.y + 2.5, 9, 1.5));
+const PLANTER_SOLIDS = PLANTERS.map((y) => block(EDGE - 2.6, y - 3, EDGE + 1, y + 3, 8, 1));
+
+export function drawHighStreet(p: Painter, sprites: Sprites, add: Add, t: number, c: Palette) {
   const s = p.v.s;
   if (s < 0.9) return;
   const metal: Shades = [mix('#4b5054', c.roof, 0.15), mix('#3a3f43', c.left, 0.15), mix('#2c3034', c.right, 0.15)];
   const wood: Shades = ['#b98a5e', '#97693f', '#7c5433'];
 
   // Shop fronts, in short lengths so people pass correctly in front
-  for (let y = Y0; y < Y1 - 6; y += 11.5) {
+  for (const { y, solid } of FRONTS) {
     const x = wall(y + 5);
-    add(x + 2, y + 5.7, () => {
+    add(x + 2, y + 5.7, () => sprites.draw(p, solid, () => {
       p.poly([[x, y, 0.2], [x, y + 11.5, 0.2], [x, y + 11.5, 4.1], [x, y, 4.1]], '#ffe2a6');
       // People and shelves inside, as soft shapes behind the glass
       const inside: Point3[][] = [];
@@ -58,11 +66,11 @@ export function drawHighStreet(p: Painter, add: Add, t: number, c: Palette) {
       p.box(x, y, 4, 11.5, 4.3, 0.4, metal);
       p.poly([[x + 4, y, 4.3], [x + 4, y + 11.5, 4.3], [x + 4, y + 11.5, 4.42], [x + 4, y, 4.42]], '#ffe2a6');
       p.box(x + 3.4, y + 0.2, 0.25, 0.25, 0, 4.3, metal);
-    }, 16);
+    }), 16);
   }
 
   for (const [i, q] of TABLES.entries())
-    add(q.x, q.y, () => {
+    add(q.x, q.y, () => sprites.draw(p, TABLE_SOLIDS[i]!, () => {
       const chair = (dx: number, dy: number) => {
         p.box(q.x + dx - 0.35, q.y + dy - 0.35, 0.7, 0.7, 0.45, 0.14, wood);
         p.box(q.x + dx - 0.35, q.y + dy - 0.35, dx < 0 ? 0.12 : 0.7, dx < 0 ? 0.7 : 0.12, 0.5, 0.8, wood);
@@ -77,14 +85,14 @@ export function drawHighStreet(p: Painter, add: Add, t: number, c: Palette) {
         const [px, py] = p.p(q.x + 0.2, q.y + 1.3, 0);
         drawFigure(p.g, px, py, clamp(s * 0.55, 1, 26), { job: 'phone', t: i, face: -1, vest: SHIRTS[(i * 2) % 6]!, skin: SKIN[i % 4]! });
       }
-    }, 6);
+    }), 6);
 
-  for (const y of PLANTERS)
-    add(EDGE - 0.8, y, () => {
+  for (const [i, y] of PLANTERS.entries())
+    add(EDGE - 0.8, y, () => sprites.draw(p, PLANTER_SOLIDS[i]!, () => {
       p.box(EDGE - 1.6, y - 3, 1.5, 6, 0, 0.8, wood);
       p.box(EDGE - 1.5, y - 2.9, 1.3, 5.8, 0.8, 0.8, [mix('#6fae72', c.roof, 0.2), mix('#4b8a56', c.left, 0.2), mix('#3a7048', c.right, 0.2)]);
       drawTree(p, EDGE - 0.8, y, 2.1, mix('#2c6b49', c.right, 0.2), mix('#5aa873', c.roof, 0.2));
-    }, 10);
+    }), 10);
 
   for (const y of LAMPS)
     add(EDGE - 3, y, () => {

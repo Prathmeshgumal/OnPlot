@@ -1,5 +1,5 @@
 import { drawBuilding } from './architecture';
-import { drawGround, drawPlots, drawShadows, drawStreetTree, TREES, type Palette } from './city';
+import { drawLand, drawPlots, drawRipples, drawShadows, drawStreets, riverInView, drawStreetTree, TREES, type Palette } from './city';
 import { drawFigure } from './figure';
 import { drawHighStreet, drawHighStreetGround } from './highstreet';
 import { clamp, lerp, mix, Painter, rgba, type View } from './iso';
@@ -14,12 +14,14 @@ import {
   type SiteKind,
 } from './people';
 import { BUILDINGS } from './pune';
-import { drawSite, drawSiteGround } from './sites';
+import { drawSite, drawSiteGround, drawSiteRing } from './sites';
 import { ARRIVAL, type arrivalAt, type Screen } from './timeline';
-import { Sprites } from './sprites';
+import { Layer, Sprites } from './sprites';
 import { drawTraffic } from './traffic';
 
 const sprites = new Sprites();
+const floor = new Layer();
+let river = { key: '', seen: false };
 
 const FONT = '"Public Sans", system-ui, sans-serif';
 const OUTSIDE = '#d92d20';
@@ -74,6 +76,8 @@ export interface Frame {
   siteLabels: boolean;
   /** 0 is the 3D city, 1 is the flat street map in the app. */
   flat: number;
+  /** The part of the screen that shows, once the map shrinks onto the phone. */
+  crop: { x: number; y: number; w: number; h: number };
 }
 
 export type Hit =
@@ -103,20 +107,68 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
 
   p.v = view;
   p.at(0, 0);
-  g.fillStyle = paint.ground;
-  g.fillRect(0, 0, w, h);
   g.lineJoin = 'round';
+  const { crop } = f;
   const visible = (x: number, y: number, below: number, above: number) => {
     p.at(0, 0);
     const [px, py] = p.p(x, y);
-    return px > -below * 1.3 * s && px < w + below * 1.3 * s && py > -below * s && py < h + above * s;
+    return (
+      px > crop.x - below * 1.3 * s &&
+      px < crop.x + crop.w + below * 1.3 * s &&
+      py > crop.y - below * s &&
+      py < crop.y + crop.h + above * s
+    );
   };
 
-  drawGround(p, paint, flat, t);
+  const shown = SITES.filter((site) => visible(site.x, site.y, 70, 90));
   const near = BUILDINGS.filter((b) => visible(b.x, b.y, 34, 34 + b.h));
-  drawPlots(p, mix(paint.ground, paint.road, 0.42), 1 - flat, (x, y, reach) => visible(x, y, reach, reach));
-  drawShadows(p, 0.2 * (1 - flat), (x, y, reach) => visible(x, y, reach, reach));
-  if (!flat) drawHighStreetGround(p, paint);
+  const light0 = `${paint.ground} ${paint.road} ${paint.roof} ${paint.left} ${light} ${sky.dusk} ${flat}`;
+  const camera = `${view.x} ${view.y} ${s} ${view.ax} ${view.ay} ${g.canvas.width} ${g.canvas.height} ${crop.x} ${crop.y}`;
+  if (river.key !== camera) river = { key: camera, seen: riverInView(p, w, h) };
+  const ripples = river.seen && !flat;
+
+  const reaches = (x: number, y: number, reach: number) => visible(x, y, reach, reach);
+  const land = () => {
+    p.g.fillStyle = paint.ground;
+    p.g.fillRect(0, 0, w, h);
+    drawLand(p, paint);
+  };
+  // The ripples run under the bridges, so with the river in view the land has to be drawn first
+  if (ripples) {
+    land();
+    drawRipples(p, t);
+  }
+  floor.draw(p, `${camera} ${light0} ${ripples}`, () => {
+    if (!ripples) land();
+    drawStreets(p, paint, flat);
+    drawPlots(p, mix(paint.ground, paint.road, 0.42), 1 - flat, reaches);
+    drawShadows(p, 0.2 * (1 - flat), reaches);
+    if (!flat) drawHighStreetGround(p, paint);
+    for (const site of shown) {
+      p.at(site.x, site.y);
+      if (flat < 1) {
+        p.g.globalAlpha = 1 - flat;
+        drawSiteGround(p, site.r, sky.dusk);
+      }
+      if (flat > 0) {
+        p.g.globalAlpha = flat;
+        p.disk(0, 0, site.r);
+        p.g.fillStyle = rgba(BOUNDARY, 0.14);
+        p.g.fill();
+        p.g.strokeStyle = BOUNDARY;
+        p.g.lineWidth = 3;
+        p.g.stroke();
+      }
+      p.g.globalAlpha = 1;
+    }
+  });
+  if (flat < 1)
+    for (const site of shown) {
+      p.at(site.x, site.y);
+      g.globalAlpha = 1 - flat;
+      drawSiteRing(p, site.r, t);
+      g.globalAlpha = 1;
+    }
 
   const place = (x: number, y: number, draw: () => void, reach = 12) => {
     if (visible(x, y, reach, reach))
@@ -128,7 +180,7 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
         },
       });
   };
-  sprites.frame(`${s} ${paint.roof} ${paint.left} ${light} ${sky.dusk} ${flat}`);
+  sprites.frame(`${s} ${light0} ${g.canvas.width}`);
   const look = { c: paint, lit: light, tint: 0.4 + sky.dusk * 0.2 };
   for (const b of near)
     queue.push({
@@ -141,30 +193,12 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
       },
     });
   if (!flat) {
-    if (s > 0.55) for (const tree of TREES) place(tree.x, tree.y, () => drawStreetTree(p, tree, paint), 9);
-    drawHighStreet(p, place, t, paint);
+    if (s > 0.55) for (const tree of TREES) place(tree.x, tree.y, () => drawStreetTree(p, sprites, tree, paint), 9);
+    drawHighStreet(p, sprites, place, t, paint);
     drawMetro(p, sprites, place, t, paint, sky.dusk, light);
     if (s > 0.55) drawTraffic(p, place, t, paint, light, (x, y) => visible(x, y, 12, 12));
   }
 
-  const shown = SITES.filter((site) => visible(site.x, site.y, 70, 90));
-  for (const site of shown) {
-    p.at(site.x, site.y);
-    if (flat < 1) {
-      g.globalAlpha = 1 - flat;
-      drawSiteGround(p, site.r, t, sky.dusk);
-    }
-    if (flat > 0) {
-      g.globalAlpha = flat;
-      p.disk(0, 0, site.r);
-      g.fillStyle = rgba(BOUNDARY, 0.14);
-      g.fill();
-      g.strokeStyle = BOUNDARY;
-      g.lineWidth = 3;
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-  }
   const solid = flat < 1 ? shown : [];
   for (const site of solid) {
     drawSite(
@@ -244,7 +278,9 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
     fill.addColorStop(0.5, rgba(sky.ground, 0.78 * f.shade));
     fill.addColorStop(1, rgba(sky.ground, 0));
     g.fillStyle = fill;
-    g.fillRect(0, 0, w, h);
+    // Only where it can be seen
+    if (screen.mobile) g.fillRect(0, h * 0.42, w, h * 0.58);
+    else g.fillRect(0, 0, w * 0.6, h);
   }
 
   if (f.siteLabels && s * 100 < Math.min(w, h) * 0.75) {

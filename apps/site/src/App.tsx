@@ -59,6 +59,16 @@ export function App() {
 
   useEffect(() => {
     const root = rootRef.current!;
+    // Writing to the page makes the browser lay it out again, so only write what changed
+    const say = (el: HTMLElement | null, text: string) => {
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    const written: Record<string, string> = {};
+    const set = (name: string, value: string) => {
+      if (written[name] === value) return;
+      written[name] = value;
+      root.style.setProperty(name, value);
+    };
     const onFrame = (f: FrameInfo) => {
       setSelected(f.selected);
       setFree(f.free);
@@ -68,16 +78,16 @@ export function App() {
         const { x, step } = f.arrival;
         setArrival((a) => (a.x === x && a.step === step ? a : { x, step }));
       }
-      if (clockRef.current) clockRef.current.textContent = formatTime(f.minutes);
-      root.style.setProperty('--shrink', f.shrink.toFixed(3));
-      root.style.setProperty('--joy', f.joy.toFixed(3));
+      say(clockRef.current, formatTime(f.minutes));
+      set('--shrink', f.shrink.toFixed(3));
+      set('--joy', f.joy.toFixed(3));
       root.toggleAttribute('data-dragging', f.dragging);
       root.toggleAttribute('data-owner', f.shrink > 0.02);
 
       const worker = workerById(f.selected);
       const card = cardRef.current;
       if (!worker || !card || !f.anchor) return;
-      if (workedRef.current) workedRef.current.textContent = formatWorked(worker, f.minutes);
+      say(workedRef.current, formatWorked(worker, f.minutes));
       const { innerWidth: w, innerHeight: h } = window;
       if (w < 860) {
         card.style.transform = '';

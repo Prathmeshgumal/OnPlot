@@ -1,5 +1,6 @@
-import { clamp, lerp, mix, random, type Painter, type Point } from './iso';
+import { clamp, lerp, mix, random, type Painter, type Point, unproject } from './iso';
 import { AREA, BUILDINGS, isFree, METRO_LINE, PARKS, ROADS, ROUTES, STREAMS, WATER } from './pune';
+import type { Solid, Sprites } from './sprites';
 
 export interface Palette {
   ground: string;
@@ -116,7 +117,18 @@ export function drawTree(p: Painter, x: number, y: number, r: number, dark: stri
   blob(-0.12, -0.52, 0.52, light);
 }
 
-export function drawStreetTree(p: Painter, t: Tree, c: Palette) {
+/** Trees of the same kind and nearly the same size share one picture. */
+const shared = new Map<string, Solid>();
+
+export function drawStreetTree(p: Painter, sprites: Sprites, t: Tree, c: Palette) {
+  const r = Math.round(t.r * 5) / 5;
+  const key = `${t.bloom ? 'b' : t.shade < 0.5 ? 'd' : 'l'}${r}`;
+  let solid = shared.get(key);
+  if (!solid) shared.set(key, (solid = { outline: [[-r, -r], [r, -r], [r, r], [-r, r]], h: r * 3.2, pad: 0.6 }));
+  sprites.draw(p, solid, () => paintTree(p, { ...t, r }, c), t.x, t.y);
+}
+
+function paintTree(p: Painter, t: Tree, c: Palette) {
   const [dark, light] = t.bloom ? ['#c4502e', '#ea7c45'] : t.shade < 0.5 ? ['#2c6b49', '#4e9c6b'] : ['#3a7547', '#76a862'];
   drawTree(p, t.x, t.y, t.r, mix(dark!, c.right, 0.34), mix(light!, c.roof, 0.3));
 }
@@ -143,10 +155,10 @@ function prepare() {
   };
 }
 
-export function drawGround(p: Painter, c: Palette, flat: number, t: number) {
+/** Parks and water. */
+export function drawLand(p: Painter, c: Palette) {
   ground ??= prepare();
-  const { parks, water, streams, roads, middles, lanes } = ground;
-  const s = p.v.s;
+  const { parks, water, streams } = ground;
   p.ground((g) => {
     g.lineCap = 'round';
     g.lineJoin = 'round';
@@ -157,22 +169,46 @@ export function drawGround(p: Painter, c: Palette, flat: number, t: number) {
     g.stroke(streams);
     g.fillStyle = c.water;
     g.fill(water);
-    if (!flat) {
-      // Slow ripples down the river
-      g.save();
-      g.clip(water);
-      g.strokeStyle = 'rgba(255,255,255,.1)';
-      g.lineWidth = 1.6;
-      g.setLineDash([26, 34]);
-      g.lineDashOffset = -t * 5;
-      g.beginPath();
-      for (let k = -1100; k < 1000; k += 22) {
-        g.moveTo(k, -1700);
-        g.lineTo(k + 1500, 300);
-      }
-      g.stroke();
-      g.restore();
+  });
+}
+
+/** Is the river on screen? Looks at a grid of points, which is plenty for something this wide. */
+export function riverInView(p: Painter, w: number, h: number) {
+  ground ??= prepare();
+  for (let i = 0; i <= 16; i++)
+    for (let j = 0; j <= 10; j++) {
+      const [x, y] = unproject(p.v, (w * i) / 16, (h * j) / 10);
+      if (WATER.some((q) => inside(q, x, y))) return true;
     }
+  return false;
+}
+
+/** Slow ripples down the river. */
+export function drawRipples(p: Painter, t: number) {
+  ground ??= prepare();
+  const { water } = ground;
+  p.ground((g) => {
+    g.clip(water);
+    g.strokeStyle = 'rgba(255,255,255,.1)';
+    g.lineWidth = 1.6;
+    g.setLineDash([26, 34]);
+    g.lineDashOffset = -t * 5;
+    g.beginPath();
+    for (let k = -1100; k < 1000; k += 22) {
+      g.moveTo(k, -1700);
+      g.lineTo(k + 1500, 300);
+    }
+    g.stroke();
+  });
+}
+
+export function drawStreets(p: Painter, c: Palette, flat: number) {
+  ground ??= prepare();
+  const { roads, middles, lanes } = ground;
+  const s = p.v.s;
+  p.ground((g) => {
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
     // Footpaths first, then tarmac over them
     if (s > 0.8) {
       g.strokeStyle = mix(c.road, flat ? '#ffffff' : c.roof, flat ? 1 : 0.55);

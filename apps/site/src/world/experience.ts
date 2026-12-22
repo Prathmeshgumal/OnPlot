@@ -1,6 +1,6 @@
 import { clamp, lerp, Painter, project, unproject, type View } from './iso';
 import { SITES, siteOf, workerById, placeWorker, type SiteKind } from './people';
-import { drawFrame, type Hit } from './renderer';
+import { drawFrame, type Frame, type Hit } from './renderer';
 import {
   arrivalAt,
   clockAt,
@@ -46,6 +46,8 @@ const MAX_ZOOM = 24;
 const EAST = [-720, 640] as const;
 const SOUTH = [-790, 620] as const;
 const CLICK_SLOP = 6;
+/** Redraws a second while nobody is moving the map. Less work means a cooler laptop and a longer battery. */
+const IDLE_FPS = 30;
 
 /** Runs the map: scrolling flies the camera, dragging takes it over, scrolling again hands it back. */
 export class Experience {
@@ -68,13 +70,17 @@ export class Experience {
   private moment: Moment = { index: 0, travel: 1, hold: 0 };
   private frame = 0;
   private last = 0;
+  private lastScroll = -1;
+  /** Until when to draw as often as the screen can show, in ms. */
+  private busyUntil = 0;
+  private drawn = '';
   private started = performance.now();
   private still = matchMedia('(prefers-reduced-motion: reduce)');
   private abort = new AbortController();
   private observer: ResizeObserver;
 
   constructor(private o: Options) {
-    this.p = new Painter(o.canvas.getContext('2d')!);
+    this.p = new Painter(o.canvas.getContext('2d', { alpha: false })!);
     this.observer = new ResizeObserver(() => this.measure());
     this.observer.observe(document.body);
     this.observer.observe(o.canvas);
@@ -183,6 +189,7 @@ export class Experience {
       canvas.height = bh;
     }
     this.p.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.drawn = '';
     this.screen = { w, h, mobile: w < 860 };
     this.ranges = this.o.sections().map((el) => ({
       start: el.offsetTop,
@@ -311,6 +318,12 @@ export class Experience {
       user.x = lerp(user.x, this.fly.x, k);
       user.y = lerp(user.y, this.fly.y, k);
       user.s = Math.exp(lerp(Math.log(user.s), Math.log(this.fly.s), k));
+      const { x, y, s } = this.fly;
+      // Arrived: settle exactly, so the map can go back to reusing its pictures
+      if (Math.hypot(x - user.x, y - user.y) * s < 0.3 && Math.abs(Math.log(s / user.s)) < 0.0005) {
+        Object.assign(user, this.fly);
+        this.fly = null;
+      }
     } else if (!this.pointers.size && Math.hypot(this.velocity.x, this.velocity.y) > 0.3) {
       // Glide a little after letting go
       this.pan(this.velocity.x * dt * 60, this.velocity.y * dt * 60);
@@ -321,9 +334,14 @@ export class Experience {
 
   private tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick);
+    const scroll = window.scrollY;
+    const gliding = Math.hypot(this.velocity.x, this.velocity.y) > 0.3;
+    if (scroll !== this.lastScroll || this.pointers.size || this.fly || this.releasing || gliding) this.busyUntil = now + 400;
+    this.lastScroll = scroll;
+    // Nobody is moving the map: a steady, lower rate is enough for walking people and slow trains
+    if (now > this.busyUntil && now - this.last < 1000 / IDLE_FPS - 4) return;
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    const scroll = window.scrollY;
     let m = momentAt(scroll, this.ranges);
     // Reduced motion: cut between stops instead of flying.
     if (this.still.matches && m.travel < 1)
@@ -360,19 +378,12 @@ export class Experience {
     const rect = owner ? this.o.phoneScreen() : undefined;
     const scale = rect ? rect.height / crop.height : 1;
 
-    this.hits = drawFrame(this.p, {
-      view: this.view,
-      screen,
-      t,
-      minutes,
-      selected,
-      hovered: this.hovered,
-      arrival,
-      shade: owner ? 1 - m.travel : stop.id === 'hero' ? 1 - k : 1,
-      // On the phone, the app's own name tags take over
-      siteLabels: shrink < 0.2,
-      flat: clamp((shrink - 0.5) / 0.4),
-    });
+    const flat = clamp((shrink - 0.5) / 0.4);
+    const inset = { x: ((screen.w - crop.width) / 2) * shrink, y: ((screen.h - crop.height) / 2) * shrink };
+    // Once it is a flat street map nothing on it moves, so one drawing is enough
+    const still = flat === 1 ? Object.values(this.view).join() : '';
+    if (!still || still !== this.drawn) this.draw(this.view, { t, minutes, selected, arrival, shade: owner ? 1 - m.travel : stop.id === 'hero' ? 1 - k : 1, shrink, flat, inset });
+    this.drawn = still;
     this.shrinkMap(shrink, crop, rect, scale);
     this.o.onFrame({
       moment: m,
@@ -386,6 +397,30 @@ export class Experience {
       free,
     });
   };
+
+  private draw(
+    view: View,
+    f: Pick<Frame, 't' | 'minutes' | 'selected' | 'arrival' | 'shade' | 'flat'> & { shrink: number; inset: { x: number; y: number } },
+  ) {
+    const { screen, p } = this;
+    const crop = { ...f.inset, w: screen.w - 2 * f.inset.x, h: screen.h - 2 * f.inset.y };
+    p.g.save();
+    if (f.shrink) {
+      p.g.beginPath();
+      p.g.rect(crop.x, crop.y, crop.w, crop.h);
+      p.g.clip();
+    }
+    this.hits = drawFrame(p, {
+      ...f,
+      view,
+      screen,
+      crop,
+      hovered: this.hovered,
+      // On the phone, the app's own name tags take over
+      siteLabels: f.shrink < 0.2,
+    });
+    p.g.restore();
+  }
 
   private anchorOf(id: string | null, t: number) {
     const w = workerById(id);
