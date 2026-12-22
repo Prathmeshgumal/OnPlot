@@ -220,10 +220,11 @@ export class Experience {
     }
     this.ratio = dpr;
     this.screen = { w, h, mobile: w < 860 };
-    this.ranges = this.o.sections().map((el) => ({
-      start: el.offsetTop,
-      end: Math.max(el.offsetTop, el.offsetTop + el.offsetHeight - h),
-    }));
+    this.ranges = this.o.sections().map((el) => {
+      // The questions slide over the last screenful of a covered section, so its scene ends before that
+      const rest = 'covered' in el.dataset ? 2 * h : h;
+      return { start: el.offsetTop, end: Math.max(el.offsetTop, el.offsetTop + el.offsetHeight - rest) };
+    });
   }
 
   private down = (e: PointerEvent) => {

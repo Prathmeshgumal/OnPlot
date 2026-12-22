@@ -17,7 +17,7 @@ function Actions() {
         View on GitHub
       </a>
       <button type="button" className="button quiet" disabled>
-        Sign up <small>Coming soon</small>
+        Sign up (not open yet)
       </button>
     </div>
   );
@@ -33,6 +33,44 @@ function Stop({ id, title, children, aside }: { id: StopId; title: string; child
         </div>
         {aside ? <div className="aside">{aside}</div> : null}
       </div>
+    </section>
+  );
+}
+
+/** Every answer here must match what the app really does today, including the parts it can't do yet. */
+const QUESTIONS: [question: string, answer: string][] = [
+  [
+    'What does it cost?',
+    'There is no price yet, because sign-up isn’t open. The code is public on GitHub, and a developer can set it up on your own server.',
+  ],
+  [
+    'Are workers followed all day?',
+    'No. Their location is sent when they tap check in or check out, and not in between. The app can’t read it while it is closed.',
+  ],
+  [
+    'What if the site has no internet?',
+    'The check-in is not saved, and the phone says so. The worker tries again once there is signal. Saving it for later doesn’t work yet.',
+  ],
+  ['Which phones does it work on?', 'Android 10 or newer. There is no iPhone app. Owners can also use the dashboard in a web browser.'],
+  [
+    'Can someone check in for a friend?',
+    'It is harder, not impossible. Each worker has their own PIN, and you can see which phones they have used. There is no photo or fingerprint check, so a friend who has the PIN and is standing on the site could do it.',
+  ],
+  ['Is it in Hindi or Marathi?', 'Not yet. The app is in English for now, and both are planned.'],
+];
+
+function Questions() {
+  return (
+    <section className="questions" aria-labelledby="questions">
+      <h2 id="questions">What you’d ask before trusting it</h2>
+      <dl>
+        {QUESTIONS.map(([question, answer]) => (
+          <div key={question}>
+            <dt>{question}</dt>
+            <dd>{answer}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -153,10 +191,10 @@ export function App() {
         <section className="stop hero" id="hero" data-stop>
           <div className="pin">
             <div className="words">
-              <h1>Every site. One map.</h1>
+              <h1>Stop calling every site to ask who came</h1>
               <p>
-                Workers check in from their phone when they reach your site. You see who is working, where, and for how
-                long.
+                Workers check in on their own phone, and only when they are standing on your site. You open one map and
+                see who is working.
               </p>
               <Actions />
               <button type="button" className="explore" onClick={() => setExploring(true)}>
@@ -164,7 +202,7 @@ export function App() {
               </button>
             </div>
             <div className="sites" ref={sitesRef}>
-              <p>Drag the map, or fly to a site</p>
+              <p>This is the real Balewadi, in Pune. Drag it around, or pick a site.</p>
               {SITES.map((s) => (
                 <button key={s.id} type="button" onClick={() => experience.current?.visit(s.id)}>
                   <span>
@@ -175,34 +213,34 @@ export function App() {
                 </button>
               ))}
               <p className="credit">
-                Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+                The sites and workers are made up. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
               </p>
             </div>
           </div>
         </section>
 
-        <Stop id="checkin" title="Check-in only works on site." aside={<WorkerPhone {...arrival} y={ARRIVAL.y} />}>
+        <Stop id="checkin" title="Checking in from the road doesn’t count" aside={<WorkerPhone {...arrival} y={ARRIVAL.y} />}>
           <p>
-            Ramesh tries from down the road, and his phone tells him how far away he is. Once he’s inside the circle, one
-            tap saves the time and the place.
+            Ramesh taps before he reaches the site. The app refuses, and tells him how far he still has to walk. Inside the
+            circle, the same tap saves the time and the place.
           </p>
         </Stop>
 
-        <Stop id="hours" title="See how long everyone has worked.">
-          <p>Open any worker to see when they checked in, where they stood and their hours so far. Click someone else on the map to try it.</p>
-          <p className="aside-note">Phones share their location at check-in and check-out only. Nobody is followed in between.</p>
+        <Stop id="hours" title="No register to fill in from memory">
+          <p>Sunita checked in at 7:58 and her hours have been counting since. Pick anyone else on the map to see theirs.</p>
+          <p>Phones share their location only when someone checks in or out. Nobody is followed in between.</p>
         </Stop>
 
-        <Stop id="review" title="Fake GPS gets flagged.">
+        <Stop id="review" title="Fake locations are marked for you">
           <p>
-            If a phone is using a fake location app, the check-in is marked for you to review. Attempts from outside the
-            site are listed too, with the distance.
+            Imran’s phone was running a fake location app. His check-in is saved, but it waits for you to look at it. You
+            also see who tried from outside the site, and how far away they were.
           </p>
         </Stop>
 
         <Stop
           id="reminder"
-          title="Forgot to check out? His phone reminds him."
+          title="Someone will forget to check out"
           aside={
             <div className="notices">
               <div className="notice">
@@ -230,14 +268,14 @@ export function App() {
           }
         >
           <p>
-            A reminder arrives at 7 PM. If the day still ends without a check-out, it’s marked as missed, and you set the
-            right time yourself.
+            At 7 PM the phone reminds anyone still checked in. If they miss that too, you set the time yourself and write
+            down why.
           </p>
         </Stop>
 
         <Stop
           id="export"
-          title="Payday starts with one download."
+          title="Fewer arguments on salary day"
           aside={
             <div className="sheet">
               <p>attendance.csv</p>
@@ -264,22 +302,27 @@ export function App() {
             </div>
           }
         >
-          <p>Export any dates as a spreadsheet, with each worker’s site, check-in, check-out and hours.</p>
+          <p>
+            Download any dates as a spreadsheet: who came, when they came and left, and their hours. If someone disagrees,
+            you are both looking at the same record.
+          </p>
         </Stop>
 
-        <section className="stop finale" id="owner" data-stop>
+        <section className="stop finale" id="owner" data-stop data-covered>
           <div className="pin">
             <div className="words">
-              <h2>All your sites, in your hand.</h2>
-              <p>Open the app and know who came to work today. The code is on GitHub, so you can run it on your own server.</p>
+              <h2>Know who came before your first call</h2>
+              <p>Open the app in the morning and every site is there, with the names.</p>
               <Actions />
               <p className="credit">
-                Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+                The map is the real Balewadi, but the sites and workers are made up. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
               </p>
             </div>
           </div>
         </section>
       </main>
+
+      <Questions />
 
       {worker ? (
         <aside className="card" ref={cardRef} aria-label={`${worker.name}’s day`}>

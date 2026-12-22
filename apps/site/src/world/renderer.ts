@@ -323,15 +323,17 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
   p.at(0, 0);
 
   if (f.shade > 0) {
+    // On a short phone the words reach higher up
+    const top = h < 700 ? 0.12 : 0.36;
     const fill = screen.mobile
-      ? g.createLinearGradient(0, h, 0, h * 0.42)
+      ? g.createLinearGradient(0, h, 0, h * top)
       : g.createRadialGradient(w * 0.08, h * 0.88, 0, w * 0.08, h * 0.88, w * 0.52);
     fill.addColorStop(0, rgba(sky.ground, 0.96 * f.shade));
     fill.addColorStop(0.5, rgba(sky.ground, 0.78 * f.shade));
     fill.addColorStop(1, rgba(sky.ground, 0));
     g.fillStyle = fill;
     // Only where it can be seen
-    if (screen.mobile) g.fillRect(0, h * 0.42, w, h * 0.58);
+    if (screen.mobile) g.fillRect(0, h * top, w, h * (1 - top));
     else g.fillRect(0, 0, w * 0.6, h);
   }
 
@@ -341,7 +343,7 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
       const tall = { tower: 62, pour: 36, scaffold: 60, dig: 26, houses: 24 }[site.id];
       const [px, py] = p.p(0, 0, tall);
       // Keep clear of the words: low on a phone, on the left of a bigger screen
-      if (f.shade > 0.3 && (screen.mobile ? py > h * 0.58 : px < w * 0.42)) continue;
+      if (f.shade > 0.3 && (screen.mobile ? py > h * (h < 700 ? 0.28 : 0.58) : px < w * 0.42)) continue;
       const size = screen.mobile ? 12.5 : 14.5;
       const box = label(g, `${site.place}: ${workingCount(site.id, minutes)} working`, px, py, size);
       hits.push({ kind: 'site', id: site.id, ...box });
