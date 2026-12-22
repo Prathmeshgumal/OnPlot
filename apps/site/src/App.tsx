@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { WorkerPhone } from './components/AppScreens';
 import { OwnerBack, OwnerFront } from './components/Owner';
 import { WorkerCard } from './components/WorkerCard';
 import { clamp } from './world/iso';
 import { Experience, type FrameInfo } from './world/experience';
 import { formatTime, formatWorked, SITES, workerById, workingCount } from './world/people';
-import { OPENING, STOPS, type StopId } from './world/timeline';
+import { ARRIVAL, OPENING, STOPS, type PhoneStep, type StopId } from './world/timeline';
 
 const GITHUB = 'https://github.com/Prathmeshgumal/Verp';
 const CARD_WIDTH = 296;
@@ -36,25 +37,7 @@ function Stop({ id, title, children, aside }: { id: StopId; title: string; child
   );
 }
 
-type Arrival = { metres: number; checkedIn: boolean };
-
-function CheckInPhone({ metres, checkedIn }: Arrival) {
-  const outside = metres > 0;
-  return (
-    <div className="phone" role="img" aria-label="The worker’s phone. The check-in button unlocks inside the site.">
-      <div className="phone-screen">
-        <p className="phone-date">Namaste, Ramesh</p>
-        <p className="phone-site">Plot 7, Hinjewadi</p>
-        <div className={`phone-button ${checkedIn ? 'done' : outside ? 'locked' : 'ready'}`}>
-          {checkedIn ? 'Checked in' : 'CHECK IN'}
-        </div>
-        <p className="phone-note">
-          {checkedIn ? 'Saved at 8:02 AM' : outside ? `Outside the site, ${metres} m away` : 'You are at the site'}
-        </p>
-      </div>
-    </div>
-  );
-}
+type Arrival = { x: number; step: PhoneStep };
 
 const EXPORT_ROWS = ['asha', 'mohan', 'suresh', 'rekha', 'yusuf'].map((id) => workerById(id)!);
 
@@ -69,7 +52,7 @@ export function App() {
   const experience = useRef<Experience | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [stop, setStop] = useState<StopId>('hero');
-  const [arrival, setArrival] = useState<Arrival>({ metres: 20, checkedIn: false });
+  const [arrival, setArrival] = useState<Arrival>({ x: ARRIVAL.from, step: 'home' });
   const [late, setLate] = useState(false);
   const [exploring, setExploring] = useState(false);
 
@@ -80,9 +63,8 @@ export function App() {
       setStop(STOPS[f.moment.index]!.id);
       setLate(STOPS[f.moment.index]!.id === 'reminder' && f.moment.hold > 0.62);
       if (f.arrival) {
-        const metres = Math.max(0, Math.ceil(Math.hypot(f.arrival.x, 17) - SITES[0]!.r));
-        const { checkedIn } = f.arrival;
-        setArrival((a) => (a.metres === metres && a.checkedIn === checkedIn ? a : { metres, checkedIn }));
+        const { x, step } = f.arrival;
+        setArrival((a) => (a.x === x && a.step === step ? a : { x, step }));
       }
       if (clockRef.current) clockRef.current.textContent = formatTime(f.minutes);
       root.style.setProperty('--shrink', f.shrink.toFixed(3));
@@ -184,9 +166,9 @@ export function App() {
           </div>
         </section>
 
-        <Stop id="checkin" title="Check-in only works on site." aside={<CheckInPhone {...arrival} />}>
+        <Stop id="checkin" title="Check-in only works on site." aside={<WorkerPhone {...arrival} y={ARRIVAL.y} />}>
           <p>
-            Ramesh is walking to work. Until he is inside the circle, his phone won’t check him in. Once he’s there, one
+            Ramesh tries from down the road, and his phone tells him how far away he is. Once he’s inside the circle, one
             tap saves the time and the place.
           </p>
         </Stop>
@@ -211,8 +193,8 @@ export function App() {
               <div className="notice">
                 <img src="/favicon.svg" alt="" width="34" height="34" />
                 <p>
-                  <strong>Still at work, Dinesh?</strong>
-                  Remember to check out before you leave.
+                  <strong>Did you check out?</strong>
+                  Open VE HR and tap CHECK OUT before you leave
                 </p>
               </div>
               <div className={late ? 'fix shown' : 'fix'}>

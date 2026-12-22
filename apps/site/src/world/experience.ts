@@ -1,4 +1,4 @@
-import { clamp, ease, lerp, Painter, project, unproject, type View } from './iso';
+import { clamp, lerp, Painter, project, unproject, type View } from './iso';
 import { SITES, siteOf, workerById, placeWorker, type SiteKind } from './people';
 import { drawFrame, type Hit } from './renderer';
 import {
@@ -7,6 +7,7 @@ import {
   momentAt,
   PHONE_ASPECT,
   phoneCrop,
+  shrinkAt,
   STOPS,
   viewAt,
   type Moment,
@@ -344,7 +345,7 @@ export class Experience {
     const settled = m.travel > 0.9 && this.dismissedStop !== m.index && !this.user;
     const selected = this.picked ?? (settled ? (stop.focus ?? null) : null);
 
-    const shrink = owner ? ease(clamp(m.hold / 0.5)) : 0;
+    const shrink = owner ? shrinkAt(m.hold) : 0;
     const joy = owner ? clamp((m.hold - 0.55) / 0.25) : 0;
     const crop = phoneCrop(screen, PHONE_ASPECT);
     const rect = owner ? this.o.phoneScreen() : undefined;
@@ -359,13 +360,9 @@ export class Experience {
       hovered: this.hovered,
       arrival,
       shade: owner ? 1 - m.travel : 1 - 0.35 * k * (this.releasing ? 0 : 1),
-      labelScale: lerp(1, 0.6 / scale, shrink),
-      // The owner's phone is too small for them on a phone-sized page
-      siteLabels: !(owner && screen.mobile && shrink > 0.3),
-      // Off-screen sites keep their label off-screen, except on the phone
-      labelEdges: owner
-        ? [((screen.w - crop.width) / 2) * shrink, screen.w - ((screen.w - crop.width) / 2) * shrink]
-        : [-1e4, 1e4],
+      // On the phone, the app's own name tags take over
+      siteLabels: shrink < 0.2,
+      flat: clamp((shrink - 0.5) / 0.4),
     });
     this.shrinkMap(shrink, crop, rect, scale);
     this.o.onFrame({

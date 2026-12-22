@@ -2,7 +2,7 @@ import { Painter, random, type Shades } from './iso';
 import { SITES } from './people';
 
 export const BLOCK = 34;
-export const CITY = 18;
+export const CITY = 25;
 const LANE = BLOCK / 2;
 
 interface Block {
@@ -23,6 +23,7 @@ export interface Palette {
   roof: string;
   left: string;
   right: string;
+  park: string;
 }
 
 const ENTRANCE = { x: SITES[0]!.x + 68, y: SITES[0]!.y + 42 };
@@ -101,10 +102,10 @@ export function drawCar(p: Painter, car: (typeof CARS)[number]) {
   p.box(-w / 4, -d / 4 - 0.4, w / 2, d / 2 + 0.8, 1.6, 1.1, ['#dfeaf0', '#2d3b45', '#22303a']);
 }
 
-export function drawRoads(p: Painter, color: string) {
+export function drawRoads(p: Painter, color: string, flat = 0) {
   const L = CITY * BLOCK + LANE;
   p.at(0, 0);
-  p.g.globalAlpha = 0.6;
+  p.g.globalAlpha = 0.6 + flat * 0.4;
   for (let i = -CITY; i <= CITY + 1; i++) {
     const k = i * BLOCK - LANE;
     p.line([[k, -L, 0], [k, L, 0]], color, 5.4);
@@ -128,15 +129,19 @@ export function drawTree(p: Painter, x: number, y: number, r: number, dark: stri
   g.fill();
 }
 
-export function drawBlock(p: Painter, b: Block, c: Palette, light: string) {
+/** flat = 1 draws the block as a plain shape on a paper map. */
+export function drawBlock(p: Painter, b: Block, c: Palette, light: string, flat = 0) {
   const x = -b.w / 2;
   const y = -b.d / 2;
   if (b.park) {
-    p.poly([[-12, -12, 0], [12, -12, 0], [12, 12, 0], [-12, 12, 0]], c.left);
+    p.poly([[-12, -12, 0], [12, -12, 0], [12, 12, 0], [-12, 12, 0]], c.park);
+    if (flat > 0.5) return;
     for (const [tx, ty, r] of b.trees) drawTree(p, tx, ty, r, c.right, c.roof);
     return;
   }
-  p.box(x, y, b.w, b.d, 0, b.h, [c.roof, c.left, c.right]);
+  if (flat >= 1) return p.poly([[x, y, 0], [-x, y, 0], [-x, -y, 0], [x, -y, 0]], c.roof);
+  p.box(x, y, b.w, b.d, 0, b.h * (1 - flat), [c.roof, c.left, c.right]);
+  if (flat > 0) return;
   for (const { right, u, z } of b.windows) {
     if (right) {
       const a = y + b.d * u;

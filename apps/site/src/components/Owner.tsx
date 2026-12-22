@@ -1,4 +1,4 @@
-import { WORKERS } from '../world/people';
+import { OwnerToday } from './AppScreens';
 
 const BOX = '0 0 1000 760';
 
@@ -53,41 +53,34 @@ export function OwnerBack() {
             <path d="M212 286h238" stroke="#e6e0d2" strokeWidth="17" strokeLinecap="round" />
             <path d="M318 188h26v84h-26z" fill="#ece6d9" />
           </g>
-          <path d="M470 660C520 720 580 690 650 590" stroke="#3a86a8" strokeWidth="84" strokeLinecap="round" fill="none" />
-          <path d="M630 612l34-46" stroke="#b9774b" strokeWidth="56" strokeLinecap="round" />
-          <path d="M636 560c20-50 90-70 150-50l20 70-90 60z" fill="#b9774b" />
+          <path d="M470 660C510 724 566 696 622 594" stroke="#3a86a8" strokeWidth="84" strokeLinecap="round" fill="none" />
+          <path d="M604 616l34-46" stroke="#b9774b" strokeWidth="56" strokeLinecap="round" />
+          <path d="M606 560c20-50 90-70 150-50l20 70-90 60z" fill="#b9774b" />
         </g>
-        <rect x="626" y="116" width="278" height="528" rx="42" fill="#17171a" />
-        <rect id="owner-screen" x="640" y="130" width="250" height="500" rx="28" fill="#123f44" />
+        <rect x="604" y="44" width="358" height="688" rx="46" fill="#17171a" />
+        <rect id="owner-screen" x="618" y="58" width="330" height="660" rx="33" fill="#f6f6f4" />
       </svg>
     </div>
   );
 }
 
-/** Drawn over the map once it is on the phone: the app's header, and fingers holding the phone. */
+/** Drawn over the map once it is on the phone: the app around the map, and fingers holding the phone. */
 export function OwnerFront() {
-  const toReview = WORKERS.filter((w) => w.fakeGps).length;
   return (
     <div className="owner owner-front" aria-hidden="true">
-      <svg viewBox={BOX} className="owner-art">
-        <g className="owner-ui">
-          <path d="M640 206v-48a28 28 0 0 1 28-28h194a28 28 0 0 1 28 28v48z" fill="#f6f6f4" />
-          <text x="660" y="180" className="ui-title">Today</text>
-          <circle cx="838" cy="174" r="5" fill="#15803d" />
-          <text x="849" y="179" className="ui-small">Live</text>
-          <path d="M640 548h250v54a28 28 0 0 1-28 28H668a28 28 0 0 1-28-28z" fill="#f6f6f4" />
-          <text x="660" y="590" className="ui-number">{WORKERS.length}</text>
-          <text x="660" y="611" className="ui-small">working now</text>
-          <text x="786" y="590" className="ui-number ui-warn">{toReview}</text>
-          <text x="786" y="611" className="ui-small">to review</text>
-        </g>
-        <g fill="#b9774b" stroke="#94592f" strokeWidth="4">
-          <rect x="604" y="420" width="42" height="34" rx="17" />
-          <rect x="600" y="460" width="48" height="36" rx="18" />
-          <rect x="602" y="502" width="46" height="36" rx="18" />
-          <rect x="608" y="544" width="38" height="32" rx="16" />
-        </g>
-      </svg>
+      <div className="owner-art">
+        <div className="owner-app">
+          <OwnerToday />
+        </div>
+        <svg viewBox={BOX}>
+          <g fill="#b9774b" stroke="#94592f" strokeWidth="4">
+            <rect x="582" y="420" width="40" height="34" rx="17" />
+            <rect x="578" y="460" width="45" height="36" rx="18" />
+            <rect x="580" y="502" width="43" height="36" rx="18" />
+            <rect x="586" y="544" width="36" height="32" rx="16" />
+          </g>
+        </svg>
+      </div>
     </div>
   );
 }

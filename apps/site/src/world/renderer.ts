@@ -19,7 +19,10 @@ const INSIDE = '#3ee08a';
 const REMINDER = 19 * 60;
 const REVIEW = '#ffc23d';
 
-type Sky = Palette & { dusk: number };
+type Sky = Omit<Palette, 'park'> & { dusk: number };
+/** The street map the app shows. */
+const PAPER: Palette = { ground: '#f2efe9', road: '#ffffff', roof: '#d9d0c9', left: '#d9d0c9', right: '#d9d0c9', park: '#cdebb0' };
+const BOUNDARY = '#e0500f';
 const KEYS: [hour: number, sky: Sky][] = [
   [0, { ground: '#111a38', road: '#2b3a68', roof: '#31406f', left: '#202b53', right: '#192345', dusk: 1 }],
   [5, { ground: '#1d2450', road: '#454f88', roof: '#4b5590', left: '#333c70', right: '#2a325f', dusk: 0.8 }],
@@ -59,11 +62,9 @@ export interface Frame {
   arrival: ReturnType<typeof arrivalAt>;
   /** How dark the side behind the text is, 0 to 1. */
   shade: number;
-  /** Labels are drawn larger while the map is shrinking onto the phone. */
-  labelScale: number;
   siteLabels: boolean;
-  /** Keep site labels between these screen edges. */
-  labelEdges: readonly [left: number, right: number];
+  /** 0 is the 3D city, 1 is the flat street map in the app. */
+  flat: number;
 }
 
 export type Hit =
@@ -73,10 +74,18 @@ export type Hit =
 /** Draws one frame and returns what can be clicked, front-most last. */
 export function drawFrame(p: Painter, f: Frame): Hit[] {
   const { g } = p;
-  const { view, screen, t, minutes } = f;
+  const { view, screen, t, minutes, flat } = f;
   const { w, h } = screen;
   const s = view.s;
   const sky = skyAt(minutes);
+  const paint: Palette = {
+    ground: mix(sky.ground, PAPER.ground, flat),
+    road: mix(sky.road, PAPER.road, flat),
+    roof: mix(sky.roof, PAPER.roof, flat),
+    left: mix(sky.left, PAPER.left, flat),
+    right: mix(sky.right, PAPER.right, flat),
+    park: mix(sky.left, PAPER.park, flat),
+  };
   const light = mix(sky.left, '#ffd58a', clamp(0.55 + sky.dusk));
   const hits: Hit[] = [];
   const labels: (() => void)[] = [];
@@ -84,10 +93,10 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
 
   p.v = view;
   p.at(0, 0);
-  g.fillStyle = sky.ground;
+  g.fillStyle = paint.ground;
   g.fillRect(0, 0, w, h);
   g.lineJoin = 'round';
-  drawRoads(p, sky.road);
+  drawRoads(p, paint.road, flat);
 
   const visible = (x: number, y: number, below: number, above: number) => {
     p.at(0, 0);
@@ -101,13 +110,13 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
         depth: b.x + b.y,
         draw: () => {
           p.at(b.x, b.y);
-          drawBlock(p, b, sky, light);
+          drawBlock(p, b, paint, light, flat);
         },
       });
 
   for (const car of CARS) {
     const { x, y, hidden } = carAt(car, t);
-    if (!hidden && visible(x, y, 6, 6))
+    if (!flat && !hidden && visible(x, y, 6, 6))
       queue.push({
         depth: x + y,
         draw: () => {
@@ -120,9 +129,23 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
   const shown = SITES.filter((site) => visible(site.x, site.y, 70, 90));
   for (const site of shown) {
     p.at(site.x, site.y);
-    drawSiteGround(p, site.r, t, sky.dusk);
+    if (flat < 1) {
+      g.globalAlpha = 1 - flat;
+      drawSiteGround(p, site.r, t, sky.dusk);
+    }
+    if (flat > 0) {
+      g.globalAlpha = flat;
+      p.disk(0, 0, site.r);
+      g.fillStyle = rgba(BOUNDARY, 0.14);
+      g.fill();
+      g.strokeStyle = BOUNDARY;
+      g.lineWidth = 3;
+      g.stroke();
+    }
+    g.globalAlpha = 1;
   }
-  for (const site of shown) {
+  const solid = flat < 1 ? shown : [];
+  for (const site of solid) {
     drawSite(
       site.id,
       p,
@@ -131,7 +154,9 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
           depth: site.x + site.y + x + y + bump,
           draw: () => {
             p.at(site.x, site.y);
+            g.globalAlpha = 1 - flat;
             draw();
+            g.globalAlpha = 1;
           },
         }),
       t,
@@ -139,7 +164,7 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
   }
 
   for (const worker of WORKERS) {
-    const site = shown.find((q) => q.id === worker.site);
+    const site = solid.find((q) => q.id === worker.site);
     if (!site) continue;
     const arriving = f.arrival && worker.id === ARRIVAL.id ? f.arrival : null;
     if (!arriving && !isWorking(worker, minutes)) continue;
@@ -158,6 +183,7 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
       depth: site.x + site.y + place.x + place.y + bump,
       draw: () => {
         p.at(site.x, site.y);
+        g.globalAlpha = 1 - flat;
         const [px, py] = p.p(place.x, place.y, place.z);
         const tone = outside ? OUTSIDE : arriving && !arriving.checkedIn ? '#ffffff' : worker.fakeGps ? REVIEW : INSIDE;
         g.fillStyle = 'rgba(20,16,30,.28)';
@@ -174,6 +200,7 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
           g.stroke();
         }
         drawFigure(g, px, py, u, { job: place.job, face: place.face, t: t + worker.in * 0.77, hat: worker.hat, vest: worker.vest, skin: worker.skin });
+        g.globalAlpha = 1;
         hits.push({ kind: 'worker', id: worker.id, x: px, y: py - u * 4.5, r: Math.max(16, u * 5.2) });
       },
     });
@@ -181,7 +208,7 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
       labels.push(() => {
         p.at(site.x, site.y);
         const [px, py] = p.p(place.x, place.y, place.z);
-        label(g, worker.name, px, py - u * 11.5, 14, [0, w]);
+        label(g, worker.name, px, py - u * 11.5, 14, w);
       });
   }
 
@@ -204,19 +231,19 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
       p.at(site.x, site.y);
       const tall = { tower: 62, pour: 36, scaffold: 60, dig: 26, houses: 24 }[site.id];
       const [px, py] = p.p(0, 0, tall);
-      const size = (screen.mobile ? 12.5 : 14.5) * f.labelScale;
-      const box = label(g, `${site.place}: ${workingCount(site.id, minutes)} working`, px, py, size, f.labelEdges);
+      const size = screen.mobile ? 12.5 : 14.5;
+      const box = label(g, `${site.place}: ${workingCount(site.id, minutes)} working`, px, py, size);
       hits.push({ kind: 'site', id: site.id, ...box });
     }
   for (const draw of labels) draw();
   return hits;
 }
 
-function label(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, [left, right]: readonly [number, number]) {
+function label(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, within?: number) {
   g.font = `600 ${size}px ${FONT}`;
   const w = g.measureText(text).width + size * 1.5;
   const h = size * 2;
-  const cx = clamp(x, left + w / 2 + 6, right - w / 2 - 6);
+  const cx = within ? clamp(x, w / 2 + 6, within - w / 2 - 6) : x;
   g.fillStyle = '#fff';
   g.beginPath();
   g.roundRect(cx - w / 2, y - h / 2, w, h, size * 0.5);
