@@ -93,7 +93,7 @@ function shot(stop: Stop, s: Screen): View {
   if (stop.id === 'checkin' && s.mobile) return { x, y, s: s.w / 88, ax: s.w * 0.17, ay: s.h * 0.4 };
   if (stop.id === 'hero')
     return s.mobile
-      ? { x, y, s: s.w / 235, ax: s.w / 2, ay: s.h * 0.34 }
+      ? { x, y, s: s.w / 235, ax: s.w / 2, ay: s.h * 0.27 }
       : { x, y, s: s.h / stop.span, ax: s.w * 0.6, ay: s.h * 0.45 };
   return s.mobile
     ? { x, y, s: Math.min((s.h * 0.62) / stop.span, s.w / (stop.span * 0.8)), ax: s.w / 2, ay: s.h * 0.47 }
