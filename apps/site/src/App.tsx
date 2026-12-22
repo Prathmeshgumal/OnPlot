@@ -8,17 +8,19 @@ import { formatTime, formatWorked, SITES, workerById, workingCount } from './wor
 import { ARRIVAL, OPENING, STOPS, type PhoneStep, type StopId } from './world/timeline';
 
 const GITHUB = 'https://github.com/Prathmeshgumal/OnPlot';
+/** The contact form lives on the maker's own site, next to their other work. */
+const CONTACT = 'https://prathmeshgumal.vercel.app/#contact';
 const CARD_WIDTH = 296;
 
 function Actions() {
   return (
     <div className="actions">
-      <a className="button" href={GITHUB}>
-        View on GitHub
+      <a className="button" href={CONTACT}>
+        Get in touch
       </a>
-      <button type="button" className="button quiet" disabled>
-        Sign up (not open yet)
-      </button>
+      <a className="button quiet" href={GITHUB}>
+        Host it yourself
+      </a>
     </div>
   );
 }
@@ -41,7 +43,7 @@ function Stop({ id, title, children, aside }: { id: StopId; title: string; child
 const QUESTIONS: [question: string, answer: string][] = [
   [
     'What does it cost?',
-    'There is no price yet, because sign-up isn’t open. The code is public on GitHub, and a developer can set it up on your own server.',
+    'There is no fixed price yet. Get in touch, tell me how many sites and workers you have, and we’ll agree on one. Or a developer can set it up on your own server from the code on GitHub.',
   ],
   [
     'Are workers followed all day?',
@@ -312,7 +314,10 @@ export function App() {
           <div className="pin">
             <div className="words">
               <h2>Know who came before your first call</h2>
-              <p>Open the app in the morning and every site is there, with the names.</p>
+              <p>
+                Want it for your sites? I’m Prathmesh, and I built OnPlot. I can set it up and run it for you, or you can
+                host it yourself.
+              </p>
               <Actions />
               <p className="credit">
                 The map is the real Balewadi, but the sites and workers are made up. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>

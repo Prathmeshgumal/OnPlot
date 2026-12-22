@@ -61,8 +61,9 @@ h2 { font-size: clamp(32px, 3.4vw, 50px); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: #fff; color: var(--deep); font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap; }
-.button:not(:disabled):hover { background: #ffe9c9; }
-.button.quiet { padding: 0 4px; background: none; color: inherit; opacity: 0.85; cursor: not-allowed; }
+.button:hover { background: #ffe9c9; }
+.button.quiet { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.button.quiet:hover { background: rgba(255, 255, 255, 0.28); }
 .explore { display: none; }
 .free .hero .words { opacity: 0; visibility: hidden; }
 .done { position: fixed; z-index: 6; left: var(--edge); bottom: 9vh; }
@@ -205,8 +206,9 @@ h2 { font-size: clamp(32px, 3.4vw, 50px); }
 /* The owner */
 .finale .words { color: var(--ink); bottom: auto; top: 50%; transform: translateY(-50%); width: min(440px, 32vw); opacity: calc((var(--shrink) - 0.7) * 4); }
 .finale .button { background: var(--ink); color: #fff; }
-.finale .button:not(:disabled):hover { background: #3a3a40; }
-.finale .button.quiet { background: none; color: var(--ink); }
+.finale .button:hover { background: #3a3a40; }
+.finale .button.quiet { background: rgba(255, 255, 255, 0.4); color: var(--ink); }
+.finale .button.quiet:hover { background: rgba(255, 255, 255, 0.65); }
 .site:not([data-owner]) .finale .words { visibility: hidden; }
 .owner-art { position: absolute; right: 0; bottom: 0; width: min(65vw, 122vh); aspect-ratio: 1000 / 760; overflow: visible; }
 .owner-art > svg { position: absolute; inset: 0; overflow: visible; }
