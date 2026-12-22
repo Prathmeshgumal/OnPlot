@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { DashboardRefusedAttempt } from '@ve/shared';
+import type { DashboardRefusedAttempt } from '@onplot/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { formatTime, formatWorkDateMedium } from '../../attendance/format';
 import { queryKeys } from '../../attendance/queryKeys';

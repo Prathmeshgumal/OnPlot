@@ -13,17 +13,17 @@
 The check-in decision stays on the server, unchanged.
 
 **Tech Stack:**
-- API: Fastify 5, Drizzle, Postgres (tests on docker `ve-db-1`, port 5433).
+- API: Fastify 5, Drizzle, Postgres (tests on docker `onplot-db-1`, port 5433).
 - Web: React 19.2.3, Vite 8 (rolldown), Mantine 9, TanStack Query 5, react-router 7.18.4, react-leaflet 5 / Leaflet 1.9, Vitest 5 + Testing Library.
 - App: React Native 0.87.1 (TurboModules + codegen), Kotlin, Jest + RNTL.
 
-**Spec:** `docs/superpowers/specs/2026-09-26-location-and-maps-design.md` (builds on `docs/superpowers/specs/2026-09-25-ve-hr-phase1-design.md`).
+**Spec:** `docs/superpowers/specs/2026-09-26-location-and-maps-design.md` (builds on `docs/superpowers/specs/2026-09-25-onplot-phase1-design.md`).
 
 ## Global Constraints
 
 - **Git:** branch `feat/location-and-maps`. Commit messages are one line, at most 10 words, plain everyday words, with no body and no attribution trailer of any kind.
 - **No GitHub CI:** the workflow is disabled. Before the PR, run the full local check set (Task 13).
-- **One geofence rule:** the phone preview uses `evaluateGeofence` from `@ve/shared`, and nothing re-implements distance or accuracy rules.
+- **One geofence rule:** the phone preview uses `evaluateGeofence` from `@onplot/shared`, and nothing re-implements distance or accuracy rules.
 - **Maps:**
   - Leaflet + OSM tiles only, with the "© OpenStreetMap contributors" credit always visible.
   - No Google API key, no Google tiles, no Places API.
@@ -84,8 +84,8 @@ The check-in decision stays on the server, unchanged.
 - `apps/web/vite.config.ts`: chunk groups.
 
 **App** (`apps/mobile/`)
-- `specs/NativeVeDevice.ts`: watch methods and event.
-- `android/.../device/Locator.kt` and `VeDeviceModule.kt`: the watch.
+- `specs/NativeOnPlotDevice.ts`: watch methods and event.
+- `android/.../device/Locator.kt` and `OnPlotDeviceModule.kt`: the watch.
 - `src/testing/fakeNative.ts`: watch fake plus `emitFakeLocation`.
 - `src/native/liveLocation.ts` (new): `watchLocation` and `useLiveFix`.
 - `src/native/useScreenActive.ts` (new).
@@ -156,7 +156,7 @@ describe('parseCoordinates', () => {
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/shared test`
+Run: `pnpm --filter @onplot/shared test`
 Expected: FAIL. `coordinates.test.ts` cannot resolve `./coordinates`.
 
 - [ ] **Step 3: Implement**
@@ -228,7 +228,7 @@ export interface PlaceLinkDto {
 
 - [ ] **Step 4: Run the tests and checks**
 
-Run: `pnpm --filter @ve/shared test && pnpm --filter @ve/shared typecheck`
+Run: `pnpm --filter @onplot/shared test && pnpm --filter @onplot/shared typecheck`
 Expected: PASS (the earlier 43 tests plus 3 new ones); typecheck clean.
 
 - [ ] **Step 5: Commit**
@@ -420,7 +420,7 @@ describe('POST /admin/places/resolve-link', () => {
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/api test -- tests/places.test.ts`
+Run: `pnpm --filter @onplot/api test -- tests/places.test.ts`
 Expected: FAIL. `../src/modules/places/googleLink` cannot be resolved.
 
 - [ ] **Step 3: Make `fetch` injectable**
@@ -467,14 +467,14 @@ export async function createTestApp(
 `apps/api/src/modules/places/googleLink.ts`:
 
 ```ts
-import { parseCoordinates, type LatLng } from '@ve/shared';
+import { parseCoordinates, type LatLng } from '@onplot/shared';
 
 export type LinkFailure = 'NOT_A_MAPS_LINK' | 'NO_EXACT_PIN' | 'LINK_UNREACHABLE';
 export type LinkOutcome = ({ ok: true; point: LatLng } | { ok: false; code: LinkFailure }) & { host: string | null };
 
 const MAX_HOPS = 5;
 const TIMEOUT_MS = 5_000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; VE-HR/1.0)';
+const USER_AGENT = 'Mozilla/5.0 (compatible; OnPlot/1.0)';
 const GOOGLE_HOST = /^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/;
 const PLACE_PIN = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/;
 
@@ -576,7 +576,7 @@ export async function resolveMapsText(text: string, fetchImpl: typeof fetch): Pr
 
 ```ts
 import type { FastifyInstance } from 'fastify';
-import { placeLinkSchema, type PlaceLinkDto } from '@ve/shared';
+import { placeLinkSchema, type PlaceLinkDto } from '@onplot/shared';
 import { AppError } from '../../lib/errors';
 import { resolveMapsText, type LinkFailure } from './googleLink';
 
@@ -604,10 +604,10 @@ In `apps/api/src/modules/admin.ts`, import `import { placesRoutes } from './plac
 
 - [ ] **Step 5: Run the tests and checks**
 
-Run: `pnpm --filter @ve/api test -- tests/places.test.ts`
+Run: `pnpm --filter @onplot/api test -- tests/places.test.ts`
 Expected: PASS (10 tests).
 
-Run: `pnpm --filter @ve/api test && pnpm --filter @ve/api typecheck && pnpm lint`
+Run: `pnpm --filter @onplot/api test && pnpm --filter @onplot/api typecheck && pnpm lint`
 Expected: all API tests pass (122 + 10); typecheck and lint clean.
 
 - [ ] **Step 6: Commit**
@@ -687,7 +687,7 @@ In `apps/api/tests/dashboard.test.ts`, in the existing test:
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/api test -- tests/dashboard.test.ts`
+Run: `pnpm --filter @onplot/api test -- tests/dashboard.test.ts`
 Expected: FAIL. `body.mapDays` is `undefined`.
 
 - [ ] **Step 3: Implement**
@@ -791,10 +791,10 @@ and add to the returned object:
 
 - [ ] **Step 4: Run the tests and checks**
 
-Run: `pnpm --filter @ve/api test -- tests/dashboard.test.ts`
+Run: `pnpm --filter @onplot/api test -- tests/dashboard.test.ts`
 Expected: PASS.
 
-Run: `pnpm typecheck && pnpm --filter @ve/web test && pnpm --filter @ve/mobile test && pnpm lint`
+Run: `pnpm typecheck && pnpm --filter @onplot/web test && pnpm --filter @onplot/mobile test && pnpm lint`
 Expected: typecheck clean in every workspace; web 85 and mobile 169 tests pass; lint clean.
 
 - [ ] **Step 5: Commit**
@@ -1077,7 +1077,7 @@ test('refused location permission explains what to do', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/lib/locate src/pages/sites/SiteEditPage`
+Run: `pnpm --filter @onplot/web test -- src/lib/locate src/pages/sites/SiteEditPage`
 Expected: FAIL.
 - `locate.test.ts` cannot resolve `./locate`.
 - In the page tests, `map-state` shows `18.5204,73.8567,100` instead of `none`.
@@ -1258,7 +1258,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconArrowLeft, IconCurrentLocation, IconSearch } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { SiteDto } from '@ve/shared';
+import type { SiteDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -1540,10 +1540,10 @@ function SiteEditor({ site, defaultRadiusM, maxAccuracyM }: { site: SiteDto | nu
 
 - [ ] **Step 6: Run the tests and checks**
 
-Run: `pnpm --filter @ve/web test -- src/lib/locate src/pages/sites/SiteEditPage`
+Run: `pnpm --filter @onplot/web test -- src/lib/locate src/pages/sites/SiteEditPage`
 Expected: PASS (locate 4, site editor 7).
 
-Run: `pnpm --filter @ve/web test && pnpm --filter @ve/web typecheck && pnpm lint`
+Run: `pnpm --filter @onplot/web test && pnpm --filter @onplot/web typecheck && pnpm lint`
 Expected: all web tests pass; typecheck and lint clean.
 
 - [ ] **Step 7: Commit**
@@ -1611,13 +1611,13 @@ test('a link without a pin says why and leaves the pin alone', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/pages/sites/SiteEditPage`
+Run: `pnpm --filter @onplot/web test -- src/pages/sites/SiteEditPage`
 Expected: FAIL. `Unable to find a label with the text of: Paste from Google Maps`.
 
 - [ ] **Step 3: Implement**
 
 In `apps/web/src/api/endpoints.ts`:
-- Add `PlaceLinkDto` to the `@ve/shared` type import.
+- Add `PlaceLinkDto` to the `@onplot/shared` type import.
 - Add to the returned object, after `updateSite`:
 
 ```ts
@@ -1625,7 +1625,7 @@ In `apps/web/src/api/endpoints.ts`:
 ```
 
 In `apps/web/src/pages/sites/SiteEditPage.tsx`:
-- Imports: add `IconLink` to the `@tabler/icons-react` import, and add `import { parseCoordinates } from '@ve/shared';`. Keep the existing `import type { SiteDto } from '@ve/shared';`.
+- Imports: add `IconLink` to the `@tabler/icons-react` import, and add `import { parseCoordinates } from '@onplot/shared';`. Keep the existing `import type { SiteDto } from '@onplot/shared';`.
 - In `SiteEditor`, after the `accuracy` state, add:
 
 ```tsx
@@ -1682,10 +1682,10 @@ In `apps/web/src/pages/sites/SiteEditPage.tsx`:
 
 - [ ] **Step 4: Run the tests and checks**
 
-Run: `pnpm --filter @ve/web test -- src/pages/sites/SiteEditPage`
+Run: `pnpm --filter @onplot/web test -- src/pages/sites/SiteEditPage`
 Expected: PASS (10 tests).
 
-Run: `pnpm --filter @ve/web test && pnpm --filter @ve/web typecheck && pnpm lint`
+Run: `pnpm --filter @onplot/web test && pnpm --filter @onplot/web typecheck && pnpm lint`
 Expected: pass and clean.
 
 - [ ] **Step 5: Commit**
@@ -1776,7 +1776,7 @@ test('no sites yet says so', async () => {
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/web test -- src/pages/sites/SitesPage`
+Run: `pnpm --filter @onplot/web test -- src/pages/sites/SitesPage`
 Expected: FAIL. `./SitesMap` does not exist, and there are no `site-row-*` elements.
 
 - [ ] **Step 3: Implement**
@@ -1784,7 +1784,7 @@ Expected: FAIL. `./SitesMap` does not exist, and there are no `site-row-*` eleme
 `apps/web/src/pages/sites/SitesMap.tsx`:
 
 ```tsx
-import type { SiteDto } from '@ve/shared';
+import type { SiteDto } from '@onplot/shared';
 import L from 'leaflet';
 import { Fragment, useEffect, useRef } from 'react';
 import { Circle, MapContainer, Marker, Tooltip, useMap } from 'react-leaflet';
@@ -1996,10 +1996,10 @@ Append to `apps/web/src/styles.css`:
 
 - [ ] **Step 4: Run the tests and checks**
 
-Run: `pnpm --filter @ve/web test -- src/pages/sites/SitesPage`
+Run: `pnpm --filter @onplot/web test -- src/pages/sites/SitesPage`
 Expected: PASS (4 tests).
 
-Run: `pnpm --filter @ve/web test && pnpm --filter @ve/web typecheck && pnpm lint`
+Run: `pnpm --filter @onplot/web test && pnpm --filter @onplot/web typecheck && pnpm lint`
 Expected: pass and clean.
 
 - [ ] **Step 5: Commit**
@@ -2041,7 +2041,7 @@ Spec §9.2 made concrete: tags group per site below zoom 16 and show individuall
 `apps/web/src/pages/today/workingMap.test.ts`:
 
 ```ts
-import type { DashboardMapDay } from '@ve/shared';
+import type { DashboardMapDay } from '@onplot/shared';
 import { expect, test } from 'vitest';
 import { dashboardToday, site } from '../../testing/fakes';
 import { bubbleHtml, escapeHtml, siteBubbles, tagHtml, tagLabel, tagTone, visibleDays } from './workingMap';
@@ -2129,7 +2129,7 @@ test('an empty day says no one has checked in', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/pages/today src/pages/DashboardPage`
+Run: `pnpm --filter @onplot/web test -- src/pages/today src/pages/DashboardPage`
 Expected: FAIL.
 - `./workingMap` cannot be resolved.
 - The dashboard tests find no `map-days` and no "Also show finished today" label.
@@ -2139,7 +2139,7 @@ Expected: FAIL.
 `apps/web/src/pages/today/workingMap.ts`:
 
 ```ts
-import type { DashboardMapDay, SiteDto } from '@ve/shared';
+import type { DashboardMapDay, SiteDto } from '@onplot/shared';
 import { formatTime } from '../../lib/time';
 
 /** Below this zoom, the tags at one site merge into one count bubble. */
@@ -2206,7 +2206,7 @@ export function bubbleHtml(bubble: SiteBubble): string {
 `apps/web/src/pages/today/WorkingMap.tsx`:
 
 ```tsx
-import type { DashboardMapDay, SiteDto } from '@ve/shared';
+import type { DashboardMapDay, SiteDto } from '@onplot/shared';
 import L from 'leaflet';
 import { useState } from 'react';
 import { Circle, MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet';
@@ -2395,10 +2395,10 @@ Append to `apps/web/src/styles.css`:
 
 - [ ] **Step 5: Run the tests and checks**
 
-Run: `pnpm --filter @ve/web test -- src/pages/today src/pages/DashboardPage`
+Run: `pnpm --filter @onplot/web test -- src/pages/today src/pages/DashboardPage`
 Expected: PASS (helpers 5; dashboard 4 + 3).
 
-Run: `pnpm --filter @ve/web test && pnpm --filter @ve/web typecheck && pnpm lint`
+Run: `pnpm --filter @onplot/web test && pnpm --filter @onplot/web typecheck && pnpm lint`
 Expected: pass and clean.
 
 - [ ] **Step 6: Commit**
@@ -2460,7 +2460,7 @@ test('a check-out fixed by an admin says so instead of the phone distance', asyn
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/pages/attendance`
+Run: `pnpm --filter @onplot/web test -- src/pages/attendance`
 Expected: FAIL.
 - `dayPins` is not exported.
 - `Set by an admin` is not found, because the day still has phone check-out coordinates.
@@ -2586,10 +2586,10 @@ In `apps/web/vite.config.ts`, add a `build` key next to `preview`:
 
 - [ ] **Step 6: Run the tests and checks**
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: all pass, including `App.test.tsx` (its assertions already wait with `findBy*`).
 
-Run: `pnpm --filter @ve/web typecheck && pnpm lint && pnpm --filter @ve/web build 2>&1 | tee /tmp/claude-1000/-home-prathmesh-Projects-VE/c9c1f7a9-f2da-4c55-a581-1651b9ba689f/scratchpad/web-build.log | tail -25 && test -f apps/web/dist/favicon.svg && ! grep -q "larger than 500 kB" /tmp/claude-1000/-home-prathmesh-Projects-VE/c9c1f7a9-f2da-4c55-a581-1651b9ba689f/scratchpad/web-build.log && echo CHUNKS-OK`
+Run: `pnpm --filter @onplot/web typecheck && pnpm lint && pnpm --filter @onplot/web build 2>&1 | tee /tmp/claude-1000/-home-prathmesh-Projects-VE/c9c1f7a9-f2da-4c55-a581-1651b9ba689f/scratchpad/web-build.log | tail -25 && test -f apps/web/dist/favicon.svg && ! grep -q "larger than 500 kB" /tmp/claude-1000/-home-prathmesh-Projects-VE/c9c1f7a9-f2da-4c55-a581-1651b9ba689f/scratchpad/web-build.log && echo CHUNKS-OK`
 Expected: typecheck and lint clean; the build lists separate `react`, `mantine`, `leaflet` and per-page chunks; the final line is `CHUNKS-OK`.
 
 - [ ] **Step 7: Commit**
@@ -2646,7 +2646,7 @@ test('the phone position and follow mode reach the page', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/maps/LeafletMap`
+Run: `pnpm --filter @onplot/mobile test -- src/maps/LeafletMap`
 Expected: FAIL.
 - TypeScript under Jest is not type-checked, so the failure is on content.
 - The injected state has no `"tapToPlace"` and no `"me"` keys.
@@ -2851,7 +2851,7 @@ export function LeafletMap({
 
 - [ ] **Step 5: Run the tests and checks**
 
-Run: `pnpm --filter @ve/mobile test -- src/maps/LeafletMap && pnpm --filter @ve/mobile typecheck && pnpm lint`
+Run: `pnpm --filter @onplot/mobile test -- src/maps/LeafletMap && pnpm --filter @onplot/mobile typecheck && pnpm lint`
 Expected: PASS (5 tests); typecheck and lint clean. `AttendanceDetailScreen` still type-checks: it passes a non-null `center`.
 
 - [ ] **Step 6: Commit**
@@ -2897,7 +2897,7 @@ Replace `apps/mobile/src/screens/admin/SiteEditScreen.test.tsx`:
 import React from 'react';
 import { PermissionsAndroid } from 'react-native';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { SettingsDto, SiteDto } from '@ve/shared';
+import type { SettingsDto, SiteDto } from '@onplot/shared';
 import { ApiError } from '../../api/errors';
 import { fakeApi } from '../../testing/fakeApi';
 import { fakeState } from '../../testing/fakeNative';
@@ -3057,7 +3057,7 @@ test('google maps link problems have their own messages', () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/screens/admin/SiteEditScreen src/screens/admin/adminErrors`
+Run: `pnpm --filter @onplot/mobile test -- src/screens/admin/SiteEditScreen src/screens/admin/adminErrors`
 Expected: FAIL.
 - The hint text is missing.
 - Save is enabled with the Pune placeholder.
@@ -3066,7 +3066,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: API client, query key, error keys, text**
 
-In `apps/mobile/src/api/endpoints.ts`, add `PlaceLinkDto` and `SettingsDto` to the `@ve/shared` type import. Then in the returned object, after `updateSite`, add:
+In `apps/mobile/src/api/endpoints.ts`, add `PlaceLinkDto` and `SettingsDto` to the `@onplot/shared` type import. Then in the returned object, after `updateSite`, add:
 
 ```ts
     getSettings: () => get<SettingsDto>('/admin/settings'),
@@ -3119,7 +3119,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { parseCoordinates } from '@ve/shared';
+import { parseCoordinates } from '@onplot/shared';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthContext';
 import { queryKeys } from '../../attendance/queryKeys';
@@ -3402,7 +3402,7 @@ export function SiteEditScreen({ navigation, route }: Props) {
 
 - [ ] **Step 5: Run the tests and checks**
 
-Run: `pnpm --filter @ve/mobile test -- src/screens/admin && pnpm --filter @ve/mobile typecheck && pnpm lint`
+Run: `pnpm --filter @onplot/mobile test -- src/screens/admin && pnpm --filter @onplot/mobile typecheck && pnpm lint`
 Expected:
 - PASS: site editor 11, plus the adminErrors tests.
 - Every other admin screen test still passes.
@@ -3421,10 +3421,10 @@ git commit -m "check accuracy and paste google maps links in app site editor"
 
 **Files:**
 - Modify:
-  - `apps/mobile/specs/NativeVeDevice.ts`
+  - `apps/mobile/specs/NativeOnPlotDevice.ts`
   - `apps/mobile/src/testing/fakeNative.ts`
-  - `apps/mobile/android/app/src/main/java/com/vehr/app/device/Locator.kt`
-  - `apps/mobile/android/app/src/main/java/com/vehr/app/device/VeDeviceModule.kt`
+  - `apps/mobile/android/app/src/main/java/com/onplot/app/device/Locator.kt`
+  - `apps/mobile/android/app/src/main/java/com/onplot/app/device/OnPlotDeviceModule.kt`
 - Create: `apps/mobile/src/native/liveLocation.ts`
 - Test: `apps/mobile/src/native/liveLocation.test.ts`
 
@@ -3482,12 +3482,12 @@ test('the hook watches only while active and forgets the last fix when paused', 
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/mobile test -- src/native/liveLocation`
+Run: `pnpm --filter @onplot/mobile test -- src/native/liveLocation`
 Expected: FAIL. `Cannot find module './liveLocation'`, and there is no export `emitFakeLocation`.
 
 - [ ] **Step 3: Spec and fake**
 
-In `apps/mobile/specs/NativeVeDevice.ts`, change the first import to `import type { CodegenTypes, TurboModule } from 'react-native';`. Then add at the end of the `Spec` interface, after `cancelReminder`:
+In `apps/mobile/specs/NativeOnPlotDevice.ts`, change the first import to `import type { CodegenTypes, TurboModule } from 'react-native';`. Then add at the end of the `Spec` interface, after `cancelReminder`:
 
 ```ts
   /** Streams fixes about every intervalMs through onLocationUpdate until stopLocationWatch. A new call replaces the running watch. */
@@ -3540,18 +3540,18 @@ export function resetFakeNative(): void {
 
 ```ts
 import { useEffect, useState } from 'react';
-import NativeVeDevice from '../../specs/NativeVeDevice';
+import NativeOnPlotDevice from '../../specs/NativeOnPlotDevice';
 import type { Fix } from './location';
 
 /** Streams fixes about once a second until the returned function is called. Nothing is sent to the server. */
 export function watchLocation(onFix: (fix: Fix) => void, intervalMs = 1000): () => void {
-  const subscription = NativeVeDevice.onLocationUpdate((f) =>
+  const subscription = NativeOnPlotDevice.onLocationUpdate((f) =>
     onFix({ lat: f.lat, lng: f.lng, accuracyM: f.accuracyM, isMock: f.isMock }),
   );
-  NativeVeDevice.startLocationWatch(intervalMs);
+  NativeOnPlotDevice.startLocationWatch(intervalMs);
   return () => {
     subscription.remove();
-    NativeVeDevice.stopLocationWatch();
+    NativeOnPlotDevice.stopLocationWatch();
   };
 }
 
@@ -3621,7 +3621,7 @@ In `Locator.kt`:
 
 - In the `companion object`, add `private const val TAG = "VeLocator"`.
 
-In `VeDeviceModule.kt`:
+In `OnPlotDeviceModule.kt`:
 - Add `import android.location.Location` and `import com.facebook.react.bridge.WritableMap`.
 - Replace the body of `getCurrentPosition` so it shares the map builder, and add the watch methods:
 
@@ -3656,11 +3656,11 @@ In `VeDeviceModule.kt`:
 
 - [ ] **Step 6: Run the tests, then build the app**
 
-Run: `pnpm --filter @ve/mobile test -- src/native && pnpm --filter @ve/mobile typecheck && pnpm lint`
+Run: `pnpm --filter @onplot/mobile test -- src/native && pnpm --filter @onplot/mobile typecheck && pnpm lint`
 Expected: PASS (liveLocation 2, plus the existing native tests); typecheck and lint clean.
 
-Run: `cd apps/mobile/android && VE_API_URL=https://api.example.invalid ./gradlew assembleRelease --no-daemon -q 2>&1 | tail -30; cd -`
-Expected: `BUILD SUCCESSFUL`, or no error lines under `-q`. Codegen generates `emitOnLocationUpdate(value: ReadableMap)` on `NativeVeDeviceSpec`.
+Run: `cd apps/mobile/android && ONPLOT_API_URL=https://api.example.invalid ./gradlew assembleRelease --no-daemon -q 2>&1 | tail -30; cd -`
+Expected: `BUILD SUCCESSFUL`, or no error lines under `-q`. Codegen generates `emitOnLocationUpdate(value: ReadableMap)` on `NativeOnPlotDeviceSpec`.
 - If the build reports a different emitter name or signature, run `grep -rn "emitOnLocationUpdate\|LocationUpdate" apps/mobile/android/app/build/generated/source/codegen/java`.
 - Use the name it shows, and ledger a ruling.
 
@@ -3689,7 +3689,7 @@ git commit -m "add live location updates from the phone"
 
 **Interfaces:**
 - Consumes:
-  - `evaluateGeofence` and `distanceMeters` (`@ve/shared`)
+  - `evaluateGeofence` and `distanceMeters` (`@onplot/shared`)
   - `useLiveFix` and `emitFakeLocation` (Task 11)
   - `LeafletMap` `me` / `follow` (Task 9)
   - `ensureLocationReady`, `openLocationSettings`, `openAppSettings`
@@ -3706,7 +3706,7 @@ The "no reading" text is "Looking for your location…", so it does not collide 
 `apps/mobile/src/attendance/preview.test.ts`:
 
 ```ts
-import { distanceMeters, evaluateGeofence } from '@ve/shared';
+import { distanceMeters, evaluateGeofence } from '@onplot/shared';
 import { previewStatus } from './preview';
 
 const centre = { lat: 18.59, lng: 73.73 };
@@ -3830,7 +3830,7 @@ test('no site: no preview and no watch', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/attendance/preview src/screens/worker/HomeScreen`
+Run: `pnpm --filter @onplot/mobile test -- src/attendance/preview src/screens/worker/HomeScreen`
 Expected: FAIL. `./preview` does not exist; the Home tests time out waiting for `watchIntervalMs` to be 1000. The earlier Home tests still pass.
 
 - [ ] **Step 3: Status rule and screen-active hook**
@@ -3838,7 +3838,7 @@ Expected: FAIL. `./preview` does not exist; the Home tests time out waiting for 
 `apps/mobile/src/attendance/preview.ts`:
 
 ```ts
-import { evaluateGeofence, type LatLng } from '@ve/shared';
+import { evaluateGeofence, type LatLng } from '@onplot/shared';
 import type { Fix } from '../native/location';
 
 export type PreviewStatus =
@@ -4057,7 +4057,7 @@ The hooks above stay before the early returns (`useScreenActive` is called at th
 
 - [ ] **Step 7: Run the tests and checks**
 
-Run: `pnpm --filter @ve/mobile test > /tmp/claude-1000/-home-prathmesh-Projects-VE/c9c1f7a9-f2da-4c55-a581-1651b9ba689f/scratchpad/mobile-test.log 2>&1; tail -15 /tmp/claude-1000/-home-prathmesh-Projects-VE/c9c1f7a9-f2da-4c55-a581-1651b9ba689f/scratchpad/mobile-test.log && pnpm --filter @ve/mobile typecheck && pnpm lint`
+Run: `pnpm --filter @onplot/mobile test > /tmp/claude-1000/-home-prathmesh-Projects-VE/c9c1f7a9-f2da-4c55-a581-1651b9ba689f/scratchpad/mobile-test.log 2>&1; tail -15 /tmp/claude-1000/-home-prathmesh-Projects-VE/c9c1f7a9-f2da-4c55-a581-1651b9ba689f/scratchpad/mobile-test.log && pnpm --filter @onplot/mobile typecheck && pnpm lint`
 Expected:
 - All mobile tests pass, including preview 3, the 7 new Home tests, and the untouched `WorkerNavigator` test (its `today` has `site: null`, so no preview is drawn).
 - Typecheck and lint clean.
@@ -4077,7 +4077,7 @@ No new code unless a check fails. A failure found here gets a failing test first
 
 **Files:** none, unless a check fails.
 
-- [ ] **Step 1: Full local check set** (this replaces GitHub CI; Postgres `ve-db-1` must be up)
+- [ ] **Step 1: Full local check set** (this replaces GitHub CI; Postgres `onplot-db-1` must be up)
 
 Run, redirecting each to the scratchpad and reading the tail:
 
@@ -4087,11 +4087,11 @@ pnpm install --frozen-lockfile > $S/ci-install.log 2>&1 && \
 pnpm lint > $S/ci-lint.log 2>&1 && \
 pnpm typecheck > $S/ci-typecheck.log 2>&1 && \
 pnpm test > $S/ci-test.log 2>&1 && \
-pnpm --filter @ve/api build > $S/ci-api-build.log 2>&1 && \
-pnpm --filter @ve/web build > $S/ci-web-build.log 2>&1 && \
-pnpm --filter @ve/web e2e > $S/ci-e2e.log 2>&1 && \
-pnpm --filter @ve/mobile test > $S/ci-mobile.log 2>&1 && \
-(cd apps/mobile/android && VE_API_URL=https://api.example.invalid ./gradlew assembleRelease --no-daemon -q > $S/ci-apk.log 2>&1) && \
+pnpm --filter @onplot/api build > $S/ci-api-build.log 2>&1 && \
+pnpm --filter @onplot/web build > $S/ci-web-build.log 2>&1 && \
+pnpm --filter @onplot/web e2e > $S/ci-e2e.log 2>&1 && \
+pnpm --filter @onplot/mobile test > $S/ci-mobile.log 2>&1 && \
+(cd apps/mobile/android && ONPLOT_API_URL=https://api.example.invalid ./gradlew assembleRelease --no-daemon -q > $S/ci-apk.log 2>&1) && \
 apps/mobile/scripts/check-apk-size.sh apps/mobile/android/app/build/outputs/apk/release 20 && echo ALL-GREEN
 ```
 
@@ -4122,7 +4122,7 @@ Take one screenshot per page into the scratchpad.
 
 - [ ] **Step 3: APK on the phone**
 
-1. **Build:** build the release APK with the ngrok URL (ngrok is already running: `grep -o 'https://[^"]*ngrok-free.dev' <scratchpad>/ngrok.log | head -1`), for example `cd apps/mobile/android && VE_API_URL=<ngrok url> ./gradlew assembleRelease --no-daemon -q`.
+1. **Build:** build the release APK with the ngrok URL (ngrok is already running: `grep -o 'https://[^"]*ngrok-free.dev' <scratchpad>/ngrok.log | head -1`), for example `cd apps/mobile/android && ONPLOT_API_URL=<ngrok url> ./gradlew assembleRelease --no-daemon -q`.
 2. **Deliver:** send the arm64 APK to the user with SendUserFile.
 3. **Ask the user to check:**
    - The worker home shows the map with a blue dot. Walking outside the circle turns the line orange, and CHECK IN still works and is decided by the server.

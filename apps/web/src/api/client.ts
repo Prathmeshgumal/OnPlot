@@ -1,4 +1,4 @@
-import type { AuthTokens, ErrorCode, PublicUser } from '@ve/shared';
+import type { AuthTokens, ErrorCode, PublicUser } from '@onplot/shared';
 import { ApiError, NetworkError } from './errors';
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;

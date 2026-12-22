@@ -1,4 +1,4 @@
-import type { DayDto, MeTodayResponse } from '@ve/shared';
+import type { DayDto, MeTodayResponse } from '@onplot/shared';
 import { homeView } from './homeState';
 
 const site = { id: 's1', name: 'Plot 7, Hinjewadi', lat: 18.59, lng: 73.73, radiusM: 100 };

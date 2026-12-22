@@ -1,5 +1,5 @@
 import type { UseFormReturnType } from '@mantine/form';
-import { normalizePhone, type EmployeeCreate, type EmployeeDto, type EmployeeUpdate, type SiteDto } from '@ve/shared';
+import { normalizePhone, type EmployeeCreate, type EmployeeDto, type EmployeeUpdate, type SiteDto } from '@onplot/shared';
 import { z } from 'zod';
 import { SelectField, TextField } from '../../components/Field';
 
@@ -45,7 +45,7 @@ export function EmployeeFields({ form, sites }: { form: UseFormReturnType<Employ
   return (
     <>
       <TextField label="Name" {...form.getInputProps('name')} />
-      <TextField label="Mobile number" description="10 digits. The worker logs in with this." type="tel" inputClassName="ve-num" {...form.getInputProps('phone')} />
+      <TextField label="Mobile number" description="10 digits. The worker logs in with this." type="tel" inputClassName="op-num" {...form.getInputProps('phone')} />
       <TextField label="Employee code (optional)" {...form.getInputProps('employeeCode')} />
       <SelectField label="Site" data={siteOptions} {...form.getInputProps('siteId')} />
     </>

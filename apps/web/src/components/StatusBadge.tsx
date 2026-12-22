@@ -1,4 +1,4 @@
-import type { AttendanceStatus } from '@ve/shared';
+import type { AttendanceStatus } from '@onplot/shared';
 import { STATUS_LABEL, STATUS_TONE } from '../lib/labels';
 import { Pill } from './Pill';
 

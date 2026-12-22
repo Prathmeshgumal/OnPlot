@@ -1,4 +1,4 @@
-import { evaluateGeofence, type AttendanceResult, type AttendanceSubmit } from '@ve/shared';
+import { evaluateGeofence, type AttendanceResult, type AttendanceSubmit } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import type { Tx } from '../../db/client';
 import type { DayRow, EventRow } from '../../db/schema';

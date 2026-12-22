@@ -10,6 +10,6 @@ await admin.query(`CREATE DATABASE ${E2E.dbName}`);
 await admin.end();
 
 const env = { ...process.env, DATABASE_URL: E2E.databaseUrl, ADMIN_PASSWORD: E2E.adminPassword };
-const api = (...args: string[]) => execFileSync('pnpm', ['--filter', '@ve/api', 'exec', 'tsx', ...args], { env, stdio: 'inherit' });
+const api = (...args: string[]) => execFileSync('pnpm', ['--filter', '@onplot/api', 'exec', 'tsx', ...args], { env, stdio: 'inherit' });
 api('src/scripts/migrate.ts');
 api('src/scripts/seed-admin.ts', '--email', E2E.adminEmail, '--name', 'E2E Admin');

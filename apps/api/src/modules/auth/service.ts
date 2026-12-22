@@ -1,4 +1,4 @@
-import type { AdminLogin, AuthTokens, EmployeeLogin, Role } from '@ve/shared';
+import type { AdminLogin, AuthTokens, EmployeeLogin, Role } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import type { UserRow } from '../../db/schema';
 import { AppError } from '../../lib/errors';

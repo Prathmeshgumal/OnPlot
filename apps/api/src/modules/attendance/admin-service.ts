@@ -4,7 +4,7 @@ import type {
   AttendanceListQuery,
   FixCheckout,
   Paginated,
-} from '@ve/shared';
+} from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import type { DbOrTx } from '../../db/client';
 import { writeAudit } from '../../lib/audit';

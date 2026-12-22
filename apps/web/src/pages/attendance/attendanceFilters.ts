@@ -1,4 +1,4 @@
-import type { AttendanceStatus } from '@ve/shared';
+import type { AttendanceStatus } from '@onplot/shared';
 import type { AttendanceQuery } from '../../api/endpoints';
 
 export interface AttendanceFilters extends AttendanceQuery {

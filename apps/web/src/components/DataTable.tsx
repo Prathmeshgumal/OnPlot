@@ -47,7 +47,7 @@ function Pager({ page, pageSize, total, onPageChange }: Paging) {
   const last = Math.min(total, page * pageSize);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-2.5">
-      <p className="text-muted-foreground ve-num text-xs">
+      <p className="text-muted-foreground op-num text-xs">
         {first}–{last} of {total}
       </p>
       {pages > 1 ? (
@@ -65,7 +65,7 @@ function Pager({ page, pageSize, total, onPageChange }: Paging) {
                 key={p}
                 variant={p === page ? 'outline' : 'ghost'}
                 size="icon-sm"
-                className="ve-num text-xs"
+                className="op-num text-xs"
                 aria-current={p === page ? 'page' : undefined}
                 onClick={() => onPageChange(p)}
               >

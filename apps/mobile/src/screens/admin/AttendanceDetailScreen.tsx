@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { AdminDayDto } from '@ve/shared';
+import type { AdminDayDto } from '@onplot/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { formatDuration, formatTime, formatWorkDateMedium, toIsoWithOffset } from '../../attendance/format';
 import { queryKeys } from '../../attendance/queryKeys';

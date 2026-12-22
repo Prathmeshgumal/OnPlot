@@ -1,7 +1,7 @@
 import { useDebouncedValue } from '@mantine/hooks';
 import { PlusIcon, SearchIcon } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { EmployeeDto } from '@ve/shared';
+import type { EmployeeDto } from '@onplot/shared';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { EmployeeListParams } from '../../api/endpoints';
@@ -100,7 +100,7 @@ export function EmployeesPage() {
                 </Link>
               ),
             },
-            { key: 'phone', title: 'Mobile', render: (e) => <span className="ve-num">{formatPhone(e.phone)}</span> },
+            { key: 'phone', title: 'Mobile', render: (e) => <span className="op-num">{formatPhone(e.phone)}</span> },
             { key: 'code', title: 'Code', render: (e) => <span className="text-muted-foreground">{e.employeeCode ?? '—'}</span> },
             { key: 'site', title: 'Site', render: (e) => e.siteName ?? <span className="text-muted-foreground">No site</span> },
             {

@@ -1,5 +1,5 @@
 import { and, count, desc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm';
-import type { Paginated, RefusedAttemptDto, RefusedListQuery } from '@ve/shared';
+import type { Paginated, RefusedAttemptDto, RefusedListQuery } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import type { Db } from '../../db/client';
 import { attendanceEvents, sites, users } from '../../db/schema';

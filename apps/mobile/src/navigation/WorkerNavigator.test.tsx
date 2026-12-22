@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import type { MeTodayResponse } from '@ve/shared';
+import type { MeTodayResponse } from '@onplot/shared';
 import { fakeApi } from '../testing/fakeApi';
 import { renderWithAuth } from '../testing/render';
 import { WorkerNavigator } from './WorkerNavigator';

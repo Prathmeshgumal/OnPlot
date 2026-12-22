@@ -1,10 +1,10 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { adminLoginSchema, employeeLoginSchema, refreshSchema } from '@ve/shared';
+import { adminLoginSchema, employeeLoginSchema, refreshSchema } from '@onplot/shared';
 import type { Config } from '../../config';
 import { AppError } from '../../lib/errors';
 import { loginAdmin, loginEmployee, logout, refresh, SESSION_TTL_MS } from './service';
 
-export const REFRESH_COOKIE = 've_rt';
+export const REFRESH_COOKIE = 'onplot_rt';
 const COOKIE_PATH = '/auth';
 const loginRateLimit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
 

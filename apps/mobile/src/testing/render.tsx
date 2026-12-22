@@ -1,7 +1,7 @@
 import React, { type ReactElement } from 'react';
 import { render } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { PublicUser } from '@ve/shared';
+import type { PublicUser } from '@onplot/shared';
 import { AuthContext, type AuthContextValue, type AuthState } from '../auth/AuthContext';
 import type { Api } from '../api/endpoints';
 import { ConfirmProvider } from '../ui/ConfirmDialog';
@@ -21,7 +21,7 @@ export const adminUser: PublicUser = {
   role: 'admin',
   name: 'Priya Kulkarni',
   phone: null,
-  email: 'admin@ve.test',
+  email: 'admin@onplot.test',
   siteId: null,
 };
 

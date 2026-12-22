@@ -1,4 +1,4 @@
-import type { AttendanceStatus } from '@ve/shared';
+import type { AttendanceStatus } from '@onplot/shared';
 import { and, asc, count, desc, eq, gte, lte } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client';
 import {

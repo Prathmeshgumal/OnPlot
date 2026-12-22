@@ -1,4 +1,4 @@
-import type { AttendanceResult, AttendanceSubmit, MeTodayResponse } from '@ve/shared';
+import type { AttendanceResult, AttendanceSubmit, MeTodayResponse } from '@onplot/shared';
 import type { Api } from '../api/endpoints';
 import { ApiError, NetworkError } from '../api/errors';
 import type { DeviceInfo } from '../native/device';

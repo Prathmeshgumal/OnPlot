@@ -1,8 +1,8 @@
 export const E2E = {
-  /** Superuser connection used only to drop/create the e2e database (docker compose and CI both use ve/ve). */
-  adminDbUrl: process.env.E2E_ADMIN_DB_URL ?? 'postgres://ve:ve@localhost:5433/postgres',
-  dbName: 've_e2e',
-  databaseUrl: process.env.E2E_DATABASE_URL ?? 'postgres://ve:ve@localhost:5433/ve_e2e',
+  /** Superuser connection used only to drop/create the e2e database (docker compose and CI both use onplot/onplot). */
+  adminDbUrl: process.env.E2E_ADMIN_DB_URL ?? 'postgres://onplot:onplot@localhost:5433/postgres',
+  dbName: 'onplot_e2e',
+  databaseUrl: process.env.E2E_DATABASE_URL ?? 'postgres://onplot:onplot@localhost:5433/onplot_e2e',
   apiPort: 3100,
   webPort: 4173,
   adminEmail: 'e2e-admin@example.com',

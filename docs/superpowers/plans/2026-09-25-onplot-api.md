@@ -1,14 +1,14 @@
-# VE HR Phase 1: API & Database Implementation Plan
+# OnPlot Phase 1: API & Database Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the TypeScript REST API, Postgres schema and shared package that power VE HR Phase 1: employee/admin auth, sites, geofenced idempotent check-in/check-out, admin attendance management and the dashboard.
+**Goal:** Build the TypeScript REST API, Postgres schema and shared package that power OnPlot Phase 1: employee/admin auth, sites, geofenced idempotent check-in/check-out, admin attendance management and the dashboard.
 
 **Architecture:** A pnpm monorepo. `packages/shared` holds zod schemas, error codes, DTO types and pure geo maths used by API, web and mobile. `apps/api` is a Fastify app with modules split into `routes.ts` (HTTP) → `service.ts` (rules and transactions) → `repo.ts` (Drizzle SQL). Postgres runs locally via docker compose (Supabase in production). The server clock is injected (`Clock`) so every time-dependent rule is testable.
 
 **Tech Stack:** Node ≥ 22, TypeScript (strict, ESM), pnpm workspaces, Fastify 5 (+ cors, helmet, cookie, rate-limit), zod 4, Drizzle ORM + drizzle-kit + node-postgres, jose (JWT), @node-rs/argon2, croner, Vitest, tsx, tsup, ESLint (typescript-eslint), Prettier, GitHub Actions.
 
-**Spec:** `docs/superpowers/specs/2026-09-25-ve-hr-phase1-design.md`. Read it before starting. This plan covers spec §3, §4, §5 (server side), §6, §7, §11 and §12 (API rows). The mobile app and web dashboard are separate plans, written after the UI mockups.
+**Spec:** `docs/superpowers/specs/2026-09-25-onplot-phase1-design.md`. Read it before starting. This plan covers spec §3, §4, §5 (server side), §6, §7, §11 and §12 (API rows). The mobile app and web dashboard are separate plans, written after the UI mockups.
 
 **Branch:** work on `feat/api-phase1`, created from `main` after the spec branch (`docs/phase1-spec`) is merged. If it is not merged yet, branch from `docs/phase1-spec`.
 
@@ -26,8 +26,8 @@
 - Node ≥ 22; TypeScript `strict` + `noUncheckedIndexedAccess`; ESM everywhere (`"type": "module"`).
 - All stored timestamps are UTC `timestamptz` and **set by the server** from the injected `Clock`. The client `deviceTime` is informational only.
 - The employee identity comes **only** from the access token (`req.auth.userId`). No employee route accepts an employee id.
-- Every request body/query is parsed with a **strict** zod schema from `@ve/shared` (unknown keys → `400 VALIDATION_ERROR`).
-- Error responses are always `{ code, message, details? }` with `code` from `ErrorCode` in `@ve/shared`. No stack traces or internal messages are returned.
+- Every request body/query is parsed with a **strict** zod schema from `@onplot/shared` (unknown keys → `400 VALIDATION_ERROR`).
+- Error responses are always `{ code, message, details? }` with `code` from `ErrorCode` in `@onplot/shared`. No stack traces or internal messages are returned.
 - Default settings: timezone `Asia/Kolkata`, `max_accuracy_m` 50, `default_radius_m` 50 (allowed 10–1000), `reminder_time` `19:00`, `clock_mismatch_minutes` 10.
 - Employee PIN: exactly 6 digits, admin-generated. Admin password: ≥ 10 chars. Hashing: argon2id (`@node-rs/argon2` defaults).
 - Lockout: 5 consecutive failures → locked 15 minutes. Access token: 15 min. Refresh: 180 days sliding (employee), 30 days sliding (admin).
@@ -108,7 +108,7 @@ apps/api/
 - Test: `packages/shared/src/phone.test.ts`
 
 **Interfaces:**
-- Produces: `normalizePhone(input: string): string | null` (returns E.164 like `+919876543210`); workspace package name `@ve/shared`.
+- Produces: `normalizePhone(input: string): string | null` (returns E.164 like `+919876543210`); workspace package name `@onplot/shared`.
 
 - [ ] **Step 1: Create the branch and root files**
 
@@ -120,7 +120,7 @@ corepack enable
 `package.json`:
 ```json
 {
-  "name": "ve-hr",
+  "name": "onplot",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
@@ -202,21 +202,21 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: ve
-      POSTGRES_PASSWORD: ve
-      POSTGRES_DB: ve
+      POSTGRES_USER: onplot
+      POSTGRES_PASSWORD: onplot
+      POSTGRES_DB: onplot
     ports:
       - "5433:5432"
     volumes:
-      - ve-pg:/var/lib/postgresql/data
+      - onplot-pg:/var/lib/postgresql/data
       - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 volumes:
-  ve-pg:
+  onplot-pg:
 ```
 
 `docker/postgres-init.sql`:
 ```sql
-CREATE DATABASE ve_test;
+CREATE DATABASE onplot_test;
 ```
 
 - [ ] **Step 2: Install root dev tooling and start Postgres**
@@ -225,16 +225,16 @@ CREATE DATABASE ve_test;
 corepack use pnpm@10
 pnpm add -Dw typescript prettier eslint @eslint/js typescript-eslint
 docker compose up -d
-docker compose exec db psql -U ve -c '\l' | grep ve_test
+docker compose exec db psql -U onplot -c '\l' | grep onplot_test
 ```
-Expected: the last command prints a line containing `ve_test`.
+Expected: the last command prints a line containing `onplot_test`.
 
 - [ ] **Step 3: Create the shared package skeleton**
 
 `packages/shared/package.json`:
 ```json
 {
-  "name": "@ve/shared",
+  "name": "@onplot/shared",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -261,8 +261,8 @@ export * from './phone';
 ```
 
 ```bash
-pnpm --filter @ve/shared add zod
-pnpm --filter @ve/shared add -D vitest
+pnpm --filter @onplot/shared add zod
+pnpm --filter @onplot/shared add -D vitest
 ```
 
 - [ ] **Step 4: Write the failing phone test**
@@ -295,7 +295,7 @@ describe('normalizePhone', () => {
 
 - [ ] **Step 5: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/shared test`
+Run: `pnpm --filter @onplot/shared test`
 Expected: FAIL: cannot resolve `./phone`.
 
 - [ ] **Step 6: Implement `normalizePhone`**
@@ -333,7 +333,7 @@ export function normalizePhone(input: string): string | null {
 
 - [ ] **Step 7: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/shared test`
+Run: `pnpm --filter @onplot/shared test`
 Expected: PASS (all cases).
 
 - [ ] **Step 8: Typecheck, lint, commit**
@@ -355,7 +355,7 @@ git commit -m "set up monorepo and phone number cleanup"
 
 **Interfaces:**
 - Consumes: `normalizePhone` (Task 1).
-- Produces (all exported from `@ve/shared`):
+- Produces (all exported from `@onplot/shared`):
   - `ErrorCode` const object + `ErrorCode` type; `ApiErrorBody { code: ErrorCode; message: string; details?: unknown }`
   - `LatLng`, `distanceMeters(a: LatLng, b: LatLng): number`, `evaluateGeofence({ point, accuracyM, site, maxAccuracyM }): GeofenceResult`
   - Schemas: `phoneSchema`, `pinSchema`, `employeeLoginSchema`, `adminLoginSchema`, `refreshSchema`, `attendanceSubmitSchema`, `idempotencyKeySchema`, `siteCreateSchema`, `siteUpdateSchema`, `employeeCreateSchema`, `employeeUpdateSchema`, `employeeListQuerySchema`, `attendanceListQuerySchema`, `myAttendanceQuerySchema`, `fixCheckoutSchema`, `settingsUpdateSchema`, `isValidTimeZone(tz): boolean`, and inferred types `EmployeeLogin`, `AdminLogin`, `AttendanceSubmit`, `SiteCreate`, `SiteUpdate`, `EmployeeCreate`, `EmployeeUpdate`, `EmployeeListQuery`, `AttendanceListQuery`, `MyAttendanceQuery`, `FixCheckout`, `SettingsUpdate`
@@ -416,7 +416,7 @@ describe('evaluateGeofence', () => {
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/shared test`
+Run: `pnpm --filter @onplot/shared test`
 Expected: FAIL: cannot resolve `./geo`.
 
 - [ ] **Step 3: Implement geo**
@@ -460,7 +460,7 @@ export function evaluateGeofence(input: {
 
 - [ ] **Step 4: Run the geo tests and verify they pass**
 
-Run: `pnpm --filter @ve/shared test`
+Run: `pnpm --filter @onplot/shared test`
 Expected: PASS.
 
 - [ ] **Step 5: Write the failing schema tests**
@@ -557,7 +557,7 @@ describe('settingsUpdateSchema', () => {
 
 - [ ] **Step 6: Run to verify failure**
 
-Run: `pnpm --filter @ve/shared test`
+Run: `pnpm --filter @onplot/shared test`
 Expected: FAIL: cannot resolve `./schemas`.
 
 - [ ] **Step 7: Implement errors, schemas and types**
@@ -934,7 +934,7 @@ export * from './types';
 
 - [ ] **Step 8: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/shared test`
+Run: `pnpm --filter @onplot/shared test`
 Expected: PASS (phone, geo, schemas).
 
 - [ ] **Step 9: Typecheck, lint, commit**
@@ -969,13 +969,13 @@ git commit -m "add shared schemas, error codes and distance maths"
 `apps/api/package.json`:
 ```json
 {
-  "name": "@ve/api",
+  "name": "@onplot/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
-    "build": "tsup src/server.ts src/scripts/migrate.ts src/scripts/seed-admin.ts --format esm --platform node --target node22 --out-dir dist --clean --no-external @ve/shared",
+    "build": "tsup src/server.ts src/scripts/migrate.ts src/scripts/seed-admin.ts --format esm --platform node --target node22 --out-dir dist --clean --no-external @onplot/shared",
     "start": "node dist/server.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -988,12 +988,12 @@ git commit -m "add shared schemas, error codes and distance maths"
 
 ```bash
 cd apps/api
-pnpm add @ve/shared@workspace:* fastify @fastify/cors @fastify/helmet @fastify/cookie @fastify/rate-limit zod drizzle-orm pg jose @node-rs/argon2 croner
+pnpm add @onplot/shared@workspace:* fastify @fastify/cors @fastify/helmet @fastify/cookie @fastify/rate-limit zod drizzle-orm pg jose @node-rs/argon2 croner
 pnpm add -D drizzle-kit tsx tsup vitest @types/pg @types/node
 cd ../..
 ```
 
-> If the `tsup` flag `--no-external` is rejected by the installed version, use `--noExternal @ve/shared` (both spellings exist across versions). The build is first exercised in Task 16.
+> If the `tsup` flag `--no-external` is rejected by the installed version, use `--noExternal @onplot/shared` (both spellings exist across versions). The build is first exercised in Task 16.
 
 `apps/api/tsconfig.json`:
 ```json
@@ -1009,7 +1009,7 @@ cd ../..
 NODE_ENV=development
 PORT=3000
 HOST=0.0.0.0
-DATABASE_URL=postgres://ve:ve@localhost:5433/ve
+DATABASE_URL=postgres://onplot:onplot@localhost:5433/onplot
 JWT_SECRET=change-me-to-a-random-string-of-at-least-32-chars
 WEB_ORIGIN=http://localhost:5173
 TRUST_PROXY=false
@@ -1309,7 +1309,7 @@ Open `0000_init.sql` and confirm it contains `CONSTRAINT "users_phone_unique"`, 
 `apps/api/tests/helpers/env.ts`:
 ```ts
 export const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? 'postgres://ve:ve@localhost:5433/ve_test';
+  process.env.TEST_DATABASE_URL ?? 'postgres://onplot:onplot@localhost:5433/onplot_test';
 ```
 
 `apps/api/tests/helpers/db.ts`:
@@ -1423,7 +1423,7 @@ describe('database schema', () => {
 
 - [ ] **Step 6: Run the tests**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS (4 tests). If the global setup fails to connect, run `docker compose up -d` first.
 
 - [ ] **Step 7: Typecheck, lint, commit**
@@ -1555,7 +1555,7 @@ describe('app skeleton', () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: FAIL: cannot resolve `../src/config` / `./helpers/app`.
 
 - [ ] **Step 3: Implement config, clock, errors**
@@ -1599,7 +1599,7 @@ export const systemClock: Clock = () => new Date();
 ```ts
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
-import type { ErrorCode } from '@ve/shared';
+import type { ErrorCode } from '@onplot/shared';
 
 export class AppError extends Error {
   constructor(
@@ -1675,7 +1675,7 @@ declare module 'fastify' {
 
 > `../plugins/auth` is created in Task 6. Until then, create a stub `apps/api/src/plugins/auth.ts` with the following so the types resolve (Task 6 replaces it):
 > ```ts
-> import type { Role } from '@ve/shared';
+> import type { Role } from '@onplot/shared';
 > export interface AuthContext { userId: string; role: Role; sessionId: string; name: string; siteId: string | null }
 > ```
 
@@ -1809,14 +1809,14 @@ export async function createTestApp(
 
 - [ ] **Step 5: Run the tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS (config, app, schema).
 
 - [ ] **Step 6: Smoke-run the dev server**
 
 ```bash
-pnpm --filter @ve/api db:migrate
-pnpm --filter @ve/api dev &
+pnpm --filter @onplot/api db:migrate
+pnpm --filter @onplot/api dev &
 sleep 3 && curl -s localhost:3000/health; kill %1
 ```
 Expected: `Migrations applied`, then `{"ok":true}`.
@@ -1952,7 +1952,7 @@ describe('refresh tokens', () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/lib`
+Run: `pnpm --filter @onplot/api test tests/lib`
 Expected: FAIL: modules not found.
 
 - [ ] **Step 3: Implement**
@@ -2037,7 +2037,7 @@ export function generatePin(): string {
 ```ts
 import { createHash, randomBytes } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
-import type { Role } from '@ve/shared';
+import type { Role } from '@onplot/shared';
 
 export const ACCESS_TTL_SECONDS = 15 * 60;
 
@@ -2100,7 +2100,7 @@ export function parseRefreshToken(token: string): { sessionId: string; secret: s
 
 - [ ] **Step 4: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test tests/lib`
+Run: `pnpm --filter @onplot/api test tests/lib`
 Expected: PASS.
 
 - [ ] **Step 5: Typecheck, lint, commit**
@@ -2130,7 +2130,7 @@ git commit -m "add date, hashing and token helpers"
   - `auth/dto.ts`: `toPublicUser(user: UserRow): PublicUser`.
   - `auth/service.ts`: `loginEmployee(deps, input, meta)`, `loginAdmin(deps, input, meta)`, `refresh(deps, token)`, `logout(deps, token)`, constants `MAX_FAILED_LOGINS = 5`, `LOCK_MS`, `SESSION_TTL_MS`, `REFRESH_REUSE_GRACE_MS`.
   - `plugins/auth.ts`: `AuthContext { userId; role; sessionId; name; siteId }`, `makeAuthenticate(deps)`, `requireRole(role)`, `authOf(req): AuthContext`.
-  - `REFRESH_COOKIE = 've_rt'` (cookie path `/auth`).
+  - `REFRESH_COOKIE = 'onplot_rt'` (cookie path `/auth`).
   - Test factories: `SITE_LOCATION`, `makeSite(overrides?)`, `makeEmployee(opts?) → { user, pin }`, `makeAdmin(opts?) → { user, password }`, `bearer(token)`, `employeeToken(app, emp)`, `adminToken(app, admin)`.
 
 - [ ] **Step 1: Create the test factories**
@@ -2192,7 +2192,7 @@ export async function makeAdmin(o: { email?: string; password?: string } = {}): 
   const password = o.password ?? 'admin-password-123';
   const [user] = await testDb.db
     .insert(users)
-    .values({ role: 'admin', name: `Admin ${n}`, email: o.email ?? `admin${n}@ve.test`, passwordHash: await hashSecret(password) })
+    .values({ role: 'admin', name: `Admin ${n}`, email: o.email ?? `admin${n}@onplot.test`, passwordHash: await hashSecret(password) })
     .returning();
   return { user: user!, password };
 }
@@ -2315,22 +2315,22 @@ describe('admin login', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().refreshToken).toBeUndefined();
     const cookie = String(res.headers['set-cookie']);
-    expect(cookie).toMatch(/ve_rt=/);
+    expect(cookie).toMatch(/onplot_rt=/);
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Strict/i);
     expect(cookie).toMatch(/Path=\/auth/);
 
-    const value = /ve_rt=([^;]+)/.exec(cookie)![1];
+    const value = /onplot_rt=([^;]+)/.exec(cookie)![1];
     const refreshed = await app.inject({
       method: 'POST',
       url: '/auth/refresh',
-      headers: { cookie: `ve_rt=${value}` },
+      headers: { cookie: `onplot_rt=${value}` },
       payload: {},
     });
     expect(refreshed.statusCode).toBe(200);
     expect(refreshed.json().accessToken).toEqual(expect.any(String));
     expect(refreshed.json().refreshToken).toBeUndefined();
-    expect(String(refreshed.headers['set-cookie'])).toMatch(/ve_rt=/);
+    expect(String(refreshed.headers['set-cookie'])).toMatch(/onplot_rt=/);
   });
 
   it('rejects a wrong password', async () => {
@@ -2440,7 +2440,7 @@ describe('authenticated requests', () => {
 
 - [ ] **Step 3: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/auth`
+Run: `pnpm --filter @onplot/api test tests/auth`
 Expected: FAIL: 404s / modules missing.
 
 - [ ] **Step 4: Implement the repo and DTO**
@@ -2536,7 +2536,7 @@ export async function revokeAllSessions(db: DbOrTx, userId: string, now: Date): 
 
 `apps/api/src/modules/auth/dto.ts`:
 ```ts
-import type { PublicUser } from '@ve/shared';
+import type { PublicUser } from '@onplot/shared';
 import type { UserRow } from '../../db/schema';
 
 export function toPublicUser(u: UserRow): PublicUser {
@@ -2548,7 +2548,7 @@ export function toPublicUser(u: UserRow): PublicUser {
 
 `apps/api/src/modules/auth/service.ts`:
 ```ts
-import type { AdminLogin, AuthTokens, EmployeeLogin, Role } from '@ve/shared';
+import type { AdminLogin, AuthTokens, EmployeeLogin, Role } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import type { UserRow } from '../../db/schema';
 import { AppError } from '../../lib/errors';
@@ -2708,7 +2708,7 @@ export async function logout(deps: ResolvedDeps, token: string | undefined): Pro
 Replace `apps/api/src/plugins/auth.ts`:
 ```ts
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { Role } from '@ve/shared';
+import type { Role } from '@onplot/shared';
 import type { ResolvedDeps } from '../app';
 import { AppError } from '../lib/errors';
 import { verifyAccessToken } from '../lib/tokens';
@@ -2765,12 +2765,12 @@ export function authOf(req: FastifyRequest): AuthContext {
 `apps/api/src/modules/auth/routes.ts`:
 ```ts
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { adminLoginSchema, employeeLoginSchema, refreshSchema } from '@ve/shared';
+import { adminLoginSchema, employeeLoginSchema, refreshSchema } from '@onplot/shared';
 import type { Config } from '../../config';
 import { AppError } from '../../lib/errors';
 import { loginAdmin, loginEmployee, logout, refresh, SESSION_TTL_MS } from './service';
 
-export const REFRESH_COOKIE = 've_rt';
+export const REFRESH_COOKIE = 'onplot_rt';
 const COOKIE_PATH = '/auth';
 const loginRateLimit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
 
@@ -2835,7 +2835,7 @@ export async function authRoutes(app: FastifyInstance) {
 `apps/api/src/modules/me/routes.ts`:
 ```ts
 import type { FastifyInstance } from 'fastify';
-import type { MeResponse } from '@ve/shared';
+import type { MeResponse } from '@onplot/shared';
 import { AppError } from '../../lib/errors';
 import { authOf } from '../../plugins/auth';
 import { toPublicUser } from '../auth/dto';
@@ -2868,7 +2868,7 @@ Replace the `// Feature routes …` comment with:
 
 - [ ] **Step 8: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS (all suites so far).
 
 - [ ] **Step 9: Typecheck, lint, commit**
@@ -2981,27 +2981,27 @@ afterEach(async () => app?.close());
 describe('seedAdmin', () => {
   it('creates an admin who can log in', async () => {
     ({ app } = await createTestApp());
-    const admin = await seedAdmin(testDb.db, { email: 'Owner@VE.test', name: 'Owner', password: 'long-enough-pw' });
-    expect(admin).toMatchObject({ role: 'admin', email: 'owner@ve.test' });
+    const admin = await seedAdmin(testDb.db, { email: 'Owner@OnPlot.test', name: 'Owner', password: 'long-enough-pw' });
+    expect(admin).toMatchObject({ role: 'admin', email: 'owner@onplot.test' });
     const res = await app.inject({
       method: 'POST',
       url: '/auth/admin/login',
-      payload: { email: 'owner@ve.test', password: 'long-enough-pw' },
+      payload: { email: 'owner@onplot.test', password: 'long-enough-pw' },
     });
     expect(res.statusCode).toBe(200);
   });
 
   it('refuses duplicates and short passwords', async () => {
-    await seedAdmin(testDb.db, { email: 'a@ve.test', name: 'A', password: 'long-enough-pw' });
-    await expect(seedAdmin(testDb.db, { email: 'a@ve.test', name: 'B', password: 'long-enough-pw' })).rejects.toThrow(/already exists/);
-    await expect(seedAdmin(testDb.db, { email: 'b@ve.test', name: 'B', password: 'short' })).rejects.toThrow();
+    await seedAdmin(testDb.db, { email: 'a@onplot.test', name: 'A', password: 'long-enough-pw' });
+    await expect(seedAdmin(testDb.db, { email: 'a@onplot.test', name: 'B', password: 'long-enough-pw' })).rejects.toThrow(/already exists/);
+    await expect(seedAdmin(testDb.db, { email: 'b@onplot.test', name: 'B', password: 'short' })).rejects.toThrow();
   });
 });
 ```
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/settings.test.ts tests/auth/seed.test.ts`
+Run: `pnpm --filter @onplot/api test tests/settings.test.ts tests/auth/seed.test.ts`
 Expected: FAIL.
 
 - [ ] **Step 3: Implement audit, params, settings**
@@ -3046,7 +3046,7 @@ export const idParamsSchema = z.strictObject({ id: z.uuid() });
 `apps/api/src/modules/settings/repo.ts`:
 ```ts
 import { eq } from 'drizzle-orm';
-import type { SettingsDto, SettingsUpdate } from '@ve/shared';
+import type { SettingsDto, SettingsUpdate } from '@onplot/shared';
 import type { DbOrTx } from '../../db/client';
 import { companySettings } from '../../db/schema';
 
@@ -3070,7 +3070,7 @@ export async function updateSettings(db: DbOrTx, patch: SettingsUpdate, now: Dat
 
 `apps/api/src/modules/settings/service.ts`:
 ```ts
-import type { SettingsDto, SettingsUpdate } from '@ve/shared';
+import type { SettingsDto, SettingsUpdate } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import { writeAudit } from '../../lib/audit';
 import { getSettings, updateSettings } from './repo';
@@ -3089,7 +3089,7 @@ export async function patchSettings(deps: ResolvedDeps, actorId: string, patch: 
 `apps/api/src/modules/settings/routes.ts`:
 ```ts
 import type { FastifyInstance } from 'fastify';
-import { settingsUpdateSchema } from '@ve/shared';
+import { settingsUpdateSchema } from '@onplot/shared';
 import { authOf } from '../../plugins/auth';
 import { getSettings } from './repo';
 import { patchSettings } from './service';
@@ -3176,7 +3176,7 @@ const password = process.env.ADMIN_PASSWORD;
 const url = process.env.DATABASE_URL;
 
 if (!values.email || !values.name || !password || !url) {
-  console.error('Usage: ADMIN_PASSWORD=... pnpm --filter @ve/api seed:admin --email you@example.com --name "Your Name"');
+  console.error('Usage: ADMIN_PASSWORD=... pnpm --filter @onplot/api seed:admin --email you@example.com --name "Your Name"');
   process.exit(1);
 }
 
@@ -3191,7 +3191,7 @@ try {
 
 - [ ] **Step 5: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS.
 
 - [ ] **Step 6: Typecheck, lint, commit**
@@ -3295,14 +3295,14 @@ describe('/admin/sites', () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/sites.test.ts`
+Run: `pnpm --filter @onplot/api test tests/sites.test.ts`
 Expected: FAIL (404s).
 
 - [ ] **Step 3: Implement**
 
 `apps/api/src/modules/sites/dto.ts`:
 ```ts
-import type { SiteDto, SiteSummary } from '@ve/shared';
+import type { SiteDto, SiteSummary } from '@onplot/shared';
 import type { SiteRow } from '../../db/schema';
 
 export function toSiteSummary(s: SiteRow): SiteSummary {
@@ -3352,7 +3352,7 @@ export async function updateSiteRow(
 
 `apps/api/src/modules/sites/service.ts`:
 ```ts
-import type { SiteCreate, SiteDto, SiteUpdate } from '@ve/shared';
+import type { SiteCreate, SiteDto, SiteUpdate } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import { writeAudit } from '../../lib/audit';
 import { AppError } from '../../lib/errors';
@@ -3408,7 +3408,7 @@ export async function updateSite(deps: ResolvedDeps, actorId: string, id: string
 `apps/api/src/modules/sites/routes.ts`:
 ```ts
 import type { FastifyInstance } from 'fastify';
-import { siteCreateSchema, siteUpdateSchema } from '@ve/shared';
+import { siteCreateSchema, siteUpdateSchema } from '@onplot/shared';
 import { idParamsSchema } from '../../lib/params';
 import { authOf } from '../../plugins/auth';
 import { toSiteDto } from './dto';
@@ -3435,7 +3435,7 @@ Modify `apps/api/src/modules/admin.ts`: add `import { sitesRoutes } from './site
 
 - [ ] **Step 4: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS.
 
 - [ ] **Step 5: Typecheck, lint, commit**
@@ -3606,14 +3606,14 @@ describe('/admin/employees', () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/employees.test.ts`
+Run: `pnpm --filter @onplot/api test tests/employees.test.ts`
 Expected: FAIL.
 
 - [ ] **Step 3: Implement DTO and repo**
 
 `apps/api/src/modules/employees/dto.ts`:
 ```ts
-import type { EmployeeDto } from '@ve/shared';
+import type { EmployeeDto } from '@onplot/shared';
 import type { UserRow } from '../../db/schema';
 
 export function toEmployeeDto(u: UserRow, siteName: string | null): EmployeeDto {
@@ -3634,7 +3634,7 @@ export function toEmployeeDto(u: UserRow, siteName: string | null): EmployeeDto 
 `apps/api/src/modules/employees/repo.ts`:
 ```ts
 import { and, asc, desc, eq, gt, ilike, isNull, or, type SQL } from 'drizzle-orm';
-import type { EmployeeDto, EmployeeListQuery, EmployeeSessionDto } from '@ve/shared';
+import type { EmployeeDto, EmployeeListQuery, EmployeeSessionDto } from '@onplot/shared';
 import type { DbOrTx } from '../../db/client';
 import { sessions, sites, users, type UserRow } from '../../db/schema';
 import { toEmployeeDto } from './dto';
@@ -3703,7 +3703,7 @@ import type {
   EmployeeDto,
   EmployeeListQuery,
   EmployeeUpdate,
-} from '@ve/shared';
+} from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import type { DbOrTx } from '../../db/client';
 import { writeAudit } from '../../lib/audit';
@@ -3830,7 +3830,7 @@ export async function unlockEmployee(deps: ResolvedDeps, actorId: string, id: st
 `apps/api/src/modules/employees/routes.ts`:
 ```ts
 import type { FastifyInstance } from 'fastify';
-import { employeeCreateSchema, employeeListQuerySchema, employeeUpdateSchema } from '@ve/shared';
+import { employeeCreateSchema, employeeListQuerySchema, employeeUpdateSchema } from '@onplot/shared';
 import { idParamsSchema } from '../../lib/params';
 import { authOf } from '../../plugins/auth';
 import {
@@ -3878,7 +3878,7 @@ Modify `apps/api/src/modules/admin.ts`: add `import { employeesRoutes } from './
 
 - [ ] **Step 5: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS.
 
 - [ ] **Step 6: Typecheck, lint, commit**
@@ -3960,7 +3960,7 @@ export function mergeFlags(a: string[], b: string[]): string[] {
 
 `apps/api/src/modules/attendance/dto.ts`:
 ```ts
-import type { DayDto } from '@ve/shared';
+import type { DayDto } from '@onplot/shared';
 import type { DayRow } from '../../db/schema';
 
 export function toDayDto(d: DayRow): DayDto {
@@ -3978,7 +3978,7 @@ export function toDayDto(d: DayRow): DayDto {
 }
 ```
 
-Run: `pnpm --filter @ve/api test tests/attendance/flags.test.ts`
+Run: `pnpm --filter @onplot/api test tests/attendance/flags.test.ts`
 Expected: PASS.
 
 - [ ] **Step 3: Create the attendance test helpers**
@@ -4236,7 +4236,7 @@ describe('POST /attendance/check-in', () => {
 
 - [ ] **Step 5: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/attendance/check-in.test.ts`
+Run: `pnpm --filter @onplot/api test tests/attendance/check-in.test.ts`
 Expected: FAIL (404 on `/attendance/check-in`).
 
 - [ ] **Step 6: Implement the repo**
@@ -4333,7 +4333,7 @@ The check-out branch is implemented now and tested in Task 11.
 
 `apps/api/src/modules/attendance/service.ts`:
 ```ts
-import { evaluateGeofence, type AttendanceResult, type AttendanceSubmit } from '@ve/shared';
+import { evaluateGeofence, type AttendanceResult, type AttendanceSubmit } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import type { Tx } from '../../db/client';
 import type { DayRow, EventRow } from '../../db/schema';
@@ -4515,7 +4515,7 @@ async function processSubmission(
 `apps/api/src/modules/attendance/routes.ts`:
 ```ts
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { attendanceSubmitSchema, idempotencyKeySchema } from '@ve/shared';
+import { attendanceSubmitSchema, idempotencyKeySchema } from '@onplot/shared';
 import { AppError } from '../../lib/errors';
 import { authOf, requireRole } from '../../plugins/auth';
 import { submitAttendance, type AttendanceKind } from './service';
@@ -4547,7 +4547,7 @@ Modify `apps/api/src/app.ts`: add `import { attendanceRoutes } from './modules/a
 
 - [ ] **Step 9: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS. If the concurrency test is flaky, the bug is real: check that the day insert uses `onConflictDoNothing` with the `(employee_id, work_date)` target and that the unique-violation catch compares against `attendance_events_idempotency_key_unique`.
 
 - [ ] **Step 10: Typecheck, lint, commit**
@@ -4693,7 +4693,7 @@ describe('POST /attendance/check-out', () => {
 
 - [ ] **Step 2: Run the tests**
 
-Run: `pnpm --filter @ve/api test tests/attendance/check-out.test.ts`
+Run: `pnpm --filter @onplot/api test tests/attendance/check-out.test.ts`
 Expected: PASS. If any fail, fix `service.ts` (not the tests) and re-run.
 
 - [ ] **Step 3: Typecheck, lint, commit**
@@ -4798,14 +4798,14 @@ describe('GET /me/attendance', () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/me.test.ts`
+Run: `pnpm --filter @onplot/api test tests/me.test.ts`
 Expected: FAIL (404).
 
 - [ ] **Step 3: Implement**
 
 `apps/api/src/modules/me/service.ts`:
 ```ts
-import type { DayDto, MeTodayResponse, MyAttendanceQuery } from '@ve/shared';
+import type { DayDto, MeTodayResponse, MyAttendanceQuery } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import { AppError } from '../../lib/errors';
 import { addDays, workDateOf } from '../../lib/workdate';
@@ -4856,7 +4856,7 @@ export async function getMyAttendance(
 Replace `apps/api/src/modules/me/routes.ts`:
 ```ts
 import type { FastifyInstance } from 'fastify';
-import { myAttendanceQuerySchema, type MeResponse } from '@ve/shared';
+import { myAttendanceQuerySchema, type MeResponse } from '@onplot/shared';
 import { AppError } from '../../lib/errors';
 import { authOf, requireRole } from '../../plugins/auth';
 import { toPublicUser } from '../auth/dto';
@@ -4882,7 +4882,7 @@ export async function meRoutes(app: FastifyInstance) {
 
 - [ ] **Step 4: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS.
 
 - [ ] **Step 5: Typecheck, lint, commit**
@@ -4961,7 +4961,7 @@ describe('closeMissedCheckouts', () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/jobs`
+Run: `pnpm --filter @onplot/api test tests/jobs`
 Expected: FAIL: module not found.
 
 - [ ] **Step 3: Implement the job**
@@ -5050,7 +5050,7 @@ await app.listen({ port: config.PORT, host: config.HOST });
 
 - [ ] **Step 4: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS.
 
 - [ ] **Step 5: Typecheck, lint, commit**
@@ -5122,7 +5122,7 @@ export function toCsv(rows: CsvCell[][]): string {
 }
 ```
 
-Run: `pnpm --filter @ve/api test tests/lib/csv.test.ts`
+Run: `pnpm --filter @onplot/api test tests/lib/csv.test.ts`
 Expected: PASS.
 
 - [ ] **Step 3: Write the failing admin attendance tests**
@@ -5318,12 +5318,12 @@ describe('authorization', () => {
 
 - [ ] **Step 4: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/attendance/admin-attendance.test.ts`
+Run: `pnpm --filter @onplot/api test tests/attendance/admin-attendance.test.ts`
 Expected: FAIL (404).
 
 - [ ] **Step 5: Add admin queries to the repo**
 
-Append to `apps/api/src/modules/attendance/repo.ts` (and extend its drizzle import to `import { and, asc, count, desc, eq, gte, lte } from 'drizzle-orm';`, adding `AttendanceStatus` from `@ve/shared`):
+Append to `apps/api/src/modules/attendance/repo.ts` (and extend its drizzle import to `import { and, asc, count, desc, eq, gte, lte } from 'drizzle-orm';`, adding `AttendanceStatus` from `@onplot/shared`):
 ```ts
 export interface DayFilters {
   from: string;
@@ -5392,7 +5392,7 @@ export async function listEventsForDay(db: DbOrTx, employeeId: string, workDate:
 }
 ```
 
-Append to `apps/api/src/modules/attendance/dto.ts` (extend imports: `AdminDayDto`, `AttendanceEventDto` from `@ve/shared`; `EventRow` from schema; `AdminDayRow` from `./repo`):
+Append to `apps/api/src/modules/attendance/dto.ts` (extend imports: `AdminDayDto`, `AttendanceEventDto` from `@onplot/shared`; `EventRow` from schema; `AdminDayRow` from `./repo`):
 ```ts
 export function toAdminDayDto(r: AdminDayRow): AdminDayDto {
   const d = r.day;
@@ -5443,7 +5443,7 @@ import type {
   AttendanceListQuery,
   FixCheckout,
   Paginated,
-} from '@ve/shared';
+} from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import type { DbOrTx } from '../../db/client';
 import { writeAudit } from '../../lib/audit';
@@ -5592,7 +5592,7 @@ export async function exportAttendanceCsv(deps: ResolvedDeps, q: AttendanceListQ
 `apps/api/src/modules/attendance/admin-routes.ts`:
 ```ts
 import type { FastifyInstance } from 'fastify';
-import { attendanceListQuerySchema, fixCheckoutSchema } from '@ve/shared';
+import { attendanceListQuerySchema, fixCheckoutSchema } from '@onplot/shared';
 import { idParamsSchema } from '../../lib/params';
 import { authOf } from '../../plugins/auth';
 import {
@@ -5632,7 +5632,7 @@ Modify `apps/api/src/modules/admin.ts`: add `import { adminAttendanceRoutes } fr
 
 - [ ] **Step 7: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS. In the CSV test, Hours `9.22` = 553/60 rounded to 2 dp, and the check-out distance is empty because `insertDay` leaves it null.
 
 - [ ] **Step 8: Typecheck, lint, commit**
@@ -5704,7 +5704,7 @@ describe('GET /admin/dashboard/today', () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @ve/api test tests/dashboard.test.ts`
+Run: `pnpm --filter @onplot/api test tests/dashboard.test.ts`
 Expected: FAIL (404).
 
 - [ ] **Step 3: Implement**
@@ -5712,7 +5712,7 @@ Expected: FAIL (404).
 `apps/api/src/modules/dashboard/service.ts`:
 ```ts
 import { and, asc, count, eq } from 'drizzle-orm';
-import type { DashboardTodayDto } from '@ve/shared';
+import type { DashboardTodayDto } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import { attendanceDays, sites, users } from '../../db/schema';
 import { workDateOf } from '../../lib/workdate';
@@ -5773,7 +5773,7 @@ Modify `apps/api/src/modules/admin.ts`: add `import { dashboardRoutes } from './
 
 - [ ] **Step 4: Run tests and verify they pass**
 
-Run: `pnpm --filter @ve/api test`
+Run: `pnpm --filter @onplot/api test`
 Expected: PASS.
 
 - [ ] **Step 5: Typecheck, lint, commit**
@@ -5798,7 +5798,7 @@ git commit -m "add admin dashboard summary for today"
 - [ ] **Step 1: Verify the production build locally**
 
 ```bash
-pnpm --filter @ve/api build
+pnpm --filter @onplot/api build
 ls apps/api/dist
 ```
 Expected: `server.js` plus the two script bundles. If tsup nests the scripts under `dist/scripts/`, that's fine. Then smoke-run:
@@ -5824,13 +5824,13 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: ve
-          POSTGRES_PASSWORD: ve
-          POSTGRES_DB: ve_test
+          POSTGRES_USER: onplot
+          POSTGRES_PASSWORD: onplot
+          POSTGRES_DB: onplot_test
         ports:
           - 5433:5432
         options: >-
-          --health-cmd "pg_isready -U ve"
+          --health-cmd "pg_isready -U onplot"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -5845,20 +5845,20 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm --filter @ve/api build
+      - run: pnpm --filter @onplot/api build
 ```
 
 - [ ] **Step 3: Write the README**
 
 `README.md`:
 ````markdown
-# VE HR
+# OnPlot
 
 Construction workforce attendance: geofenced check-in/check-out for workers, admin dashboard.
 
 - `packages/shared`: schemas, error codes, DTO types, geo maths (used by API, web, mobile)
 - `apps/api`: Fastify + Postgres REST API
-- Design spec: `docs/superpowers/specs/2026-09-25-ve-hr-phase1-design.md`
+- Design spec: `docs/superpowers/specs/2026-09-25-onplot-phase1-design.md`
 
 ## Local setup
 
@@ -5866,11 +5866,11 @@ Requires Node ≥ 22, Docker, and corepack (`corepack enable`).
 
 ```bash
 pnpm install
-docker compose up -d                      # Postgres on localhost:5433 (dbs: ve, ve_test)
+docker compose up -d                      # Postgres on localhost:5433 (dbs: onplot, onplot_test)
 cp apps/api/.env.example apps/api/.env    # set a real JWT_SECRET (≥ 32 chars)
-pnpm --filter @ve/api db:migrate
-ADMIN_PASSWORD='choose-a-long-password' pnpm --filter @ve/api seed:admin --email you@example.com --name "Your Name"
-pnpm --filter @ve/api dev                 # http://localhost:3000/health
+pnpm --filter @onplot/api db:migrate
+ADMIN_PASSWORD='choose-a-long-password' pnpm --filter @onplot/api seed:admin --email you@example.com --name "Your Name"
+pnpm --filter @onplot/api dev                 # http://localhost:3000/health
 ```
 
 ## Checks
@@ -5881,7 +5881,7 @@ pnpm lint && pnpm typecheck && pnpm test  # API tests need the docker Postgres r
 
 ## Changing the database
 
-Edit `apps/api/src/db/schema.ts`, then `pnpm --filter @ve/api db:generate --name <change>` and commit the new SQL in `apps/api/drizzle/`.
+Edit `apps/api/src/db/schema.ts`, then `pnpm --filter @onplot/api db:generate --name <change>` and commit the new SQL in `apps/api/drizzle/`.
 
 ## Deployment notes
 
@@ -5896,7 +5896,7 @@ Edit `apps/api/src/db/schema.ts`, then `pnpm --filter @ve/api db:generate --name
 - [ ] **Step 4: Run the full check suite**
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @ve/api build
+pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @onplot/api build
 ```
 Expected: all pass.
 

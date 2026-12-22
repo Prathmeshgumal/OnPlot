@@ -7,7 +7,7 @@ const password = process.env.ADMIN_PASSWORD;
 const url = process.env.DATABASE_URL;
 
 if (!values.email || !values.name || !password || !url) {
-  console.error('Usage: ADMIN_PASSWORD=... pnpm --filter @ve/api seed:admin --email you@example.com --name "Your Name"');
+  console.error('Usage: ADMIN_PASSWORD=... pnpm --filter @onplot/api seed:admin --email you@example.com --name "Your Name"');
   process.exit(1);
 }
 

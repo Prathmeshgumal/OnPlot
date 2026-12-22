@@ -1,4 +1,4 @@
-import type { DashboardMapDay } from '@ve/shared';
+import type { DashboardMapDay } from '@onplot/shared';
 import { stackDays, stackLabel, stackTone, visibleDays } from './workingMap';
 
 const day = (dayId: string, name: string, extra: Partial<DashboardMapDay> = {}): DashboardMapDay => ({

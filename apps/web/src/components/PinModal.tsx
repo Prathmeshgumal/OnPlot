@@ -21,7 +21,7 @@ export function PinModal({ opened, name, pin, onClose }: Props) {
             Give this PIN to <b className="text-foreground">{name}</b>. It will not be shown again.
           </DialogDescription>
         </DialogHeader>
-        <p data-testid="pin-value" className="ve-num bg-muted rounded-xl py-5 text-center text-4xl font-medium tracking-[0.3em]">
+        <p data-testid="pin-value" className="op-num bg-muted rounded-xl py-5 text-center text-4xl font-medium tracking-[0.3em]">
           {pin}
         </p>
         <DialogFooter>

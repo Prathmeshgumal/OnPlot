@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { AdminDayDto, Paginated } from '@ve/shared';
+import type { AdminDayDto, Paginated } from '@onplot/shared';
 import { addDays } from '../../attendance/format';
 import { localToday } from '../../attendance/localDate';
 import { fakeApi } from '../../testing/fakeApi';

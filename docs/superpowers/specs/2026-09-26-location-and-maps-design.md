@@ -1,8 +1,8 @@
-# VE HR: Trustworthy Location and Maps: Design
+# OnPlot: Trustworthy Location and Maps: Design
 
 **Date:** 2026-09-26
 **Status:** Approved in conversation; written spec awaiting review
-**Builds on:** `docs/superpowers/specs/2026-09-25-ve-hr-phase1-design.md` (the Phase 1 spec). Sections referenced as "P1 §n".
+**Builds on:** `docs/superpowers/specs/2026-09-25-onplot-phase1-design.md` (the Phase 1 spec). Sections referenced as "P1 §n".
 
 ## 1. Why
 
@@ -27,7 +27,7 @@ The first round of testing on a real phone and a laptop surfaced one serious pro
 | D2 | Google Maps import = **paste a share link or coordinates**; the server extracts the exact pin. No Google API key. | Free; no billing account; Google's terms tie Places results to Google maps, which would force a map switch. (User chose A.) |
 | D3 | The check-in preview **only warns**; the CHECK IN/OUT button always works, and the server decides and records every attempt. | A recorded refused attempt is evidence for pay disputes, and the server's fresh reading may succeed where the preview's did not. (User chose A.) |
 | D4 | The "use my location" accuracy gate for site pins = the company's `max_accuracy_m` setting (50 m today). | The same bar workers must meet at check-in; a site pin should be no less precise than the check-ins judged against it. |
-| D5 | The phone preview uses the shared `evaluateGeofence` from `@ve/shared`. | Preview and server can never disagree on the rule, only on the reading. |
+| D5 | The phone preview uses the shared `evaluateGeofence` from `@onplot/shared`. | Preview and server can never disagree on the rule, only on the reading. |
 | D6 | The worker app now shows OSM map tiles (reverses P1 §13 "Worker app: no map"). | Needed for the preview. Volume stays small (one screen, a few views per worker per day). The tile URL stays configurable (P1 §13) so the app can move to a paid or self-hosted tile server if the worker count grows. |
 
 ## 3. Scope
@@ -42,7 +42,7 @@ The first round of testing on a real phone and a laptop surfaced one serious pro
 7. Working-now map on the Today page (web), with a small API change.
 8. Carry-overs: "Set by an admin" in the day panel after a fixed check-out, a favicon, and route-level code splitting for the web bundle.
 
-**Out of scope:** live tracking (D1); the Google Places API or Google tiles (D2); a map on the app's admin Today screen; offline tile caching; "Share → VE HR" from Google Maps (a possible follow-up to D2); general polish and the user's bug list, which will be added to the plan when it arrives.
+**Out of scope:** live tracking (D1); the Google Places API or Google tiles (D2); a map on the app's admin Today screen; offline tile caching; "Share → OnPlot" from Google Maps (a possible follow-up to D2); general polish and the user's bug list, which will be added to the plan when it arrives.
 
 ## 4. Location readings and the accuracy gate
 
@@ -100,7 +100,7 @@ A **"Paste from Google Maps"** field sits under the place search, with a help li
   5. Validate the range (lat −90..90, lng −180..180, not both 0).
 - The endpoint logs the resolved host and outcome, never the full link (links can carry personal search text).
 
-### 5.3 Coordinate parsing (`parseCoordinates` in `@ve/shared`)
+### 5.3 Coordinate parsing (`parseCoordinates` in `@onplot/shared`)
 
 Accepts, with optional spaces and a comma or space as separator:
 - Decimal: `17.416682, 78.366365` and `17.416682 78.366365`.
@@ -125,7 +125,7 @@ Returns `LatLng | null`. The same function runs in the web app, the phone app an
 
 ### 8.1 Live position (native)
 
-- New native methods on `NativeVeDevice`: `startLocationWatch(intervalMs)` and `stopLocationWatch()`, plus an `onLocationUpdate` event (a codegen `EventEmitter`) carrying `{ lat, lng, accuracyM, isMock }`.
+- New native methods on `NativeOnPlotDevice`: `startLocationWatch(intervalMs)` and `stopLocationWatch()`, plus an `onLocationUpdate` event (a codegen `EventEmitter`) carrying `{ lat, lng, accuracyM, isMock }`.
 - Implementation: the fused provider with `PRIORITY_HIGH_ACCURACY`, interval 1 s, min interval 1 s; the same `LocationManager` fallback as `Locator.bestFix`.
 - **Lifecycle:** watch only while the home screen is focused **and** the app is in the foreground. Stop on blur, background, or logout. Nothing is sent to the server by the watch.
 - If location is off or permission is missing, the existing `ensureLocationReady` flow shows its messages instead of the map.

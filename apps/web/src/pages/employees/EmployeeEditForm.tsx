@@ -1,6 +1,6 @@
 import { useForm } from '@mantine/form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { EmployeeDto, SiteDto } from '@ve/shared';
+import type { EmployeeDto, SiteDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState } from 'react';
 import { toast } from 'sonner';

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
-const STORAGE_KEY = 've-theme';
+const STORAGE_KEY = 'onplot-theme';
 
 function readMode(): ThemeMode {
   try {

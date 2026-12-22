@@ -1,4 +1,4 @@
-import type { MeTodayResponse } from '@ve/shared';
+import type { MeTodayResponse } from '@onplot/shared';
 
 export type HomeView =
   | { kind: 'noSite' }

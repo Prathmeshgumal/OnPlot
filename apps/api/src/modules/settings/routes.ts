@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { settingsUpdateSchema } from '@ve/shared';
+import { settingsUpdateSchema } from '@onplot/shared';
 import { authOf } from '../../plugins/auth';
 import { getSettings } from './repo';
 import { patchSettings } from './service';

@@ -1,11 +1,11 @@
-import { parseCoordinates, type LatLng } from '@ve/shared';
+import { parseCoordinates, type LatLng } from '@onplot/shared';
 
 export type LinkFailure = 'NOT_A_MAPS_LINK' | 'NO_EXACT_PIN' | 'LINK_UNREACHABLE';
 export type LinkOutcome = ({ ok: true; point: LatLng } | { ok: false; code: LinkFailure }) & { host: string | null };
 
 const MAX_HOPS = 5;
 const TIMEOUT_MS = 5_000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; VE-HR/1.0)';
+const USER_AGENT = 'Mozilla/5.0 (compatible; OnPlot/1.0)';
 const GOOGLE_HOST = /^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/;
 const PLACE_PIN = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/;
 

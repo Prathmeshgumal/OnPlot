@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { siteCreateSchema, siteUpdateSchema } from '@ve/shared';
+import { siteCreateSchema, siteUpdateSchema } from '@onplot/shared';
 import { idParamsSchema } from '../../lib/params';
 import { authOf } from '../../plugins/auth';
 import { toSiteDto } from './dto';

@@ -33,10 +33,10 @@ test('forwards the path, query, method and body to the backend', async () => {
 
 test('the sign-in cookie is re-scoped to the /backend path the browser sees', async () => {
   const headers = new Headers({ 'content-type': 'application/json', 'content-encoding': 'gzip' });
-  headers.append('set-cookie', 've_rt=abc; Path=/auth; HttpOnly; SameSite=Strict; Max-Age=60');
+  headers.append('set-cookie', 'onplot_rt=abc; Path=/auth; HttpOnly; SameSite=Strict; Max-Age=60');
   stubFetch(new Response('{}', { status: 200, headers }));
   const res = await proxy(new Request('https://demo.vercel.app/api/proxy?path=auth/admin/login', { method: 'POST', body: '{}' }), 'https://api.example.test');
-  expect(res.headers.getSetCookie()).toEqual(['ve_rt=abc; Path=/backend/auth; HttpOnly; SameSite=Strict; Max-Age=60']);
+  expect(res.headers.getSetCookie()).toEqual(['onplot_rt=abc; Path=/backend/auth; HttpOnly; SameSite=Strict; Max-Age=60']);
   expect(res.headers.get('content-encoding')).toBeNull();
 });
 

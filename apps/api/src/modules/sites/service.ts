@@ -1,4 +1,4 @@
-import type { SiteCreate, SiteDto, SiteUpdate } from '@ve/shared';
+import type { SiteCreate, SiteDto, SiteUpdate } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import { writeAudit } from '../../lib/audit';
 import { AppError } from '../../lib/errors';

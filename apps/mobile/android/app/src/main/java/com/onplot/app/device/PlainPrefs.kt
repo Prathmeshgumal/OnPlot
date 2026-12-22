@@ -1,10 +1,10 @@
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.content.Context
 
 /** Small plain key/value store. commit() is synchronous so values are on disk before we return. */
 class PlainPrefs(context: Context) {
-    private val prefs = context.getSharedPreferences("vehr_prefs", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("onplot_prefs", Context.MODE_PRIVATE)
 
     fun get(key: String): String? = prefs.getString(key, null)
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { CreatedEmployeeDto, SiteDto } from '@ve/shared';
+import type { CreatedEmployeeDto, SiteDto } from '@onplot/shared';
 import { ApiError } from '../../api/errors';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, fakeNavigation, loggedIn, renderWithAuth } from '../../testing/render';

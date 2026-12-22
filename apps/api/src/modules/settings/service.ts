@@ -1,4 +1,4 @@
-import type { SettingsDto, SettingsUpdate } from '@ve/shared';
+import type { SettingsDto, SettingsUpdate } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import { writeAudit } from '../../lib/audit';
 import { getSettings, updateSettings } from './repo';

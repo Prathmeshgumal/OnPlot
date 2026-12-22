@@ -29,8 +29,8 @@ Everything below runs from the repo root.
 
 1. Start the backend, and keep this laptop awake and plugged in (turn off sleep, don't close the lid):
    ```bash
-   docker start ve-db-1
-   pnpm --filter @ve/api dev
+   docker start onplot-db-1
+   pnpm --filter @onplot/api dev
    ngrok http 3000 --url https://name.ngrok-free.dev
    ```
 2. Check the chain end to end:
@@ -42,13 +42,13 @@ Everything below runs from the repo root.
 3. Get the data ready: sites, workers and a few days of attendance that look real for this client.
    Create an admin for the client with:
    ```bash
-   ADMIN_PASSWORD='at-least-10-chars' pnpm --filter @ve/api seed:admin --email demo@client.com --name "Client Admin"
+   ADMIN_PASSWORD='at-least-10-chars' pnpm --filter @onplot/api seed:admin --email demo@client.com --name "Client Admin"
    ```
 4. Build the APK, and do it **after** running local CI: the CI build writes a dummy address into the same folder.
    ```bash
    cd apps/mobile/android
    JAVA_HOME=$HOME/.local/jdk/current ANDROID_HOME=$HOME/Android/Sdk \
-     VE_API_URL=https://name.ngrok-free.dev ./gradlew assembleRelease --no-daemon
+     ONPLOT_API_URL=https://name.ngrok-free.dev ./gradlew assembleRelease --no-daemon
    unzip -p app/build/outputs/apk/release/app-arm64-v8a-release.apk | grep -ao 'name.ngrok-free.dev' | head -1
    ```
    - Send `app-arm64-v8a-release.apk`. It fits almost every current Android phone.

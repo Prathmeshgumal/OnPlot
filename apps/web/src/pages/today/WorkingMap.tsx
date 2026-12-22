@@ -1,4 +1,4 @@
-import type { DashboardMapDay, DashboardRefusedAttempt, SiteDto } from '@ve/shared';
+import type { DashboardMapDay, DashboardRefusedAttempt, SiteDto } from '@onplot/shared';
 import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import { Circle, CircleMarker, MapContainer, Marker, Popup, Tooltip, useMap, useMapEvents } from 'react-leaflet';
@@ -27,8 +27,8 @@ export interface MapFocus {
   n: number;
 }
 
-/** A zero-size marker; the label inside positions itself (see .ve-tag / .ve-bubble). */
-const labelIcon = (html: string) => L.divIcon({ className: 've-anchor', html, iconSize: [0, 0], iconAnchor: [0, 0] });
+/** A zero-size marker; the label inside positions itself (see .op-tag / .op-bubble). */
+const labelIcon = (html: string) => L.divIcon({ className: 'op-anchor', html, iconSize: [0, 0], iconAnchor: [0, 0] });
 
 function startBounds(days: DashboardMapDay[], sites: SiteDto[]): L.LatLngBounds {
   const points = [
@@ -64,8 +64,8 @@ function Tags({ days, sites, tz, onOpen }: Omit<Props, 'height' | 'refused' | 'f
     ) : (
       // Several people at one spot: the tag opens a list, and each name opens that person's day.
       <Marker key={stack.key} position={[stack.lat, stack.lng]} icon={labelIcon(stackHtml(stack.days, tz))}>
-        <Popup closeButton={false} offset={[0, -30]} className="ve-stack-popup">
-          <ul className="ve-stack-list">
+        <Popup closeButton={false} offset={[0, -30]} className="op-stack-popup">
+          <ul className="op-stack-list">
             {stack.days.map((d) => (
               <li key={d.dayId}>
                 <button
@@ -75,7 +75,7 @@ function Tags({ days, sites, tz, onOpen }: Omit<Props, 'height' | 'refused' | 'f
                     onOpen(d.dayId);
                   }}
                 >
-                  <span className={`ve-dot ve-dot-${tagTone(d)}`} />
+                  <span className={`op-dot op-dot-${tagTone(d)}`} />
                   {tagLabel(d, tz)}
                 </button>
               </li>
@@ -156,7 +156,7 @@ export function WorkingMap({ days, refused, sites, tz, onOpen, height, focus = n
           center={[workingDay(focus, days)!.checkInLat, workingDay(focus, days)!.checkInLng]}
           radius={22}
           interactive={false}
-          pathOptions={{ color: '#FF5B14', weight: 3, fill: false, className: 've-focus-ring' }}
+          pathOptions={{ color: '#FF5B14', weight: 3, fill: false, className: 'op-focus-ring' }}
         />
       ) : null}
       <FocusPoint focus={focus} refused={refused} days={days} markers={markers} />

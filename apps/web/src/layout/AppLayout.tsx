@@ -23,9 +23,9 @@ function Brand() {
   return (
     <Link to="/" className="flex items-center gap-2.5 px-2">
       <span aria-hidden className="bg-brand grid size-7 place-items-center rounded-lg font-[Archivo] text-[11px] font-bold tracking-tight text-white">
-        VE
+        OP
       </span>
-      <span className="font-heading text-[15px] font-bold tracking-tight">VE HR</span>
+      <span className="font-heading text-[15px] font-bold tracking-tight">OnPlot</span>
     </Link>
   );
 }

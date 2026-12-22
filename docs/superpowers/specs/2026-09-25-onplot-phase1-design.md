@@ -1,4 +1,4 @@
-# VE HR — Phase 1 Design Spec
+# OnPlot — Phase 1 Design Spec
 
 **Date:** 2026-09-25
 **Status:** Draft — awaiting review

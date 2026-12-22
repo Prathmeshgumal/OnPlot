@@ -1,6 +1,6 @@
 import { useForm } from '@mantine/form';
 import { useMutation } from '@tanstack/react-query';
-import type { AdminDayDto } from '@ve/shared';
+import type { AdminDayDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -60,7 +60,7 @@ export function FixCheckoutForm({ day, tz, onDone, onCancel }: Props) {
         description={`Company time (${tz})`}
         min={`${day.workDate}T00:00`}
         max={`${day.workDate}T23:59`}
-        inputClassName="ve-num"
+        inputClassName="op-num"
         {...form.getInputProps('checkOutAt')}
       />
       <TextareaField label="Reason" placeholder="e.g. Supervisor confirmed they left at 6 pm" rows={2} {...form.getInputProps('reason')} />

@@ -1,7 +1,7 @@
 import React from 'react';
 import { PermissionsAndroid } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { SettingsDto, SiteDto } from '@ve/shared';
+import type { SettingsDto, SiteDto } from '@onplot/shared';
 import { ApiError } from '../../api/errors';
 import { fakeApi } from '../../testing/fakeApi';
 import { fakeNative, fakeState } from '../../testing/fakeNative';

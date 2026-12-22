@@ -1,11 +1,11 @@
-# VE HR designs
+# OnPlot designs
 
 Source of the Phase 1 screen mockups. Each folder is the file set of a Claude design canvas: `canvas.json` lays out the artboards and each `*.dc.html` is one screen. The files render inside the canvas (they load its `support.js`), not as standalone pages.
 
 | Folder     | Canvas                                                                     | What it shows                                                                                              |
 | ---------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `screens/` | [VE HR Phase 1 Screens](https://claude.ai/artifact/FDSYHYaeaDv17m73TMDooD) | All 15 Phase 1 screens in the Site Ledger theme: worker app (8), admin on the phone (3), web dashboard (4) |
-| `themes/`  | [VE HR Theme Options](https://claude.ai/artifact/CTfrARgwegu4xFGgtYQR8C)   | Four themes side by side on the same three screens                                                         |
+| `screens/` | [OnPlot Phase 1 Screens](https://claude.ai/artifact/FDSYHYaeaDv17m73TMDooD) | All 15 Phase 1 screens in the Site Ledger theme: worker app (8), admin on the phone (3), web dashboard (4) |
+| `themes/`  | [OnPlot Theme Options](https://claude.ai/artifact/CTfrARgwegu4xFGgtYQR8C)   | Four themes side by side on the same three screens                                                         |
 
 ## Themes
 

@@ -1,6 +1,6 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
-import type { ErrorCode } from '@ve/shared';
+import type { ErrorCode } from '@onplot/shared';
 
 export class AppError extends Error {
   constructor(

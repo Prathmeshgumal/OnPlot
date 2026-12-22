@@ -1,4 +1,4 @@
-import type { AuthTokens } from '@ve/shared';
+import type { AuthTokens } from '@onplot/shared';
 import { ApiError, NetworkError } from './errors';
 
 export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';

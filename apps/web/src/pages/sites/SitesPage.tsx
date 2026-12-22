@@ -42,16 +42,16 @@ export function SitesPage() {
       ) : !sites.data ? (
         <PageLoader />
       ) : (
-        <div className="ve-split">
-          <div className="ve-split-map overflow-hidden rounded-xl border">
+        <div className="op-split">
+          <div className="op-split-map overflow-hidden rounded-xl border">
             <SitesMap sites={sites.data} selectedId={selectedId} hoveredId={hoveredId} onSelect={selectFromMap} />
           </div>
-          <Panel className="ve-split-panel">
-            <div className="ve-split-head flex h-12 items-center justify-between px-4">
+          <Panel className="op-split-panel">
+            <div className="op-split-head flex h-12 items-center justify-between px-4">
               <h2 className="text-[15px] font-semibold">All sites</h2>
-              <span className="text-muted-foreground ve-num text-xs">{sites.data.length === 1 ? '1 site' : `${sites.data.length} sites`}</span>
+              <span className="text-muted-foreground op-num text-xs">{sites.data.length === 1 ? '1 site' : `${sites.data.length} sites`}</span>
             </div>
-            <div className="ve-split-list grid content-start gap-2 p-2">
+            <div className="op-split-list grid content-start gap-2 p-2">
               {sites.data.length === 0 ? (
                 <p className="text-muted-foreground p-3 text-sm">No sites yet</p>
               ) : (
@@ -64,7 +64,7 @@ export function SitesPage() {
                     }}
                     data-testid={`site-row-${s.id}`}
                     aria-current={s.id === selectedId ? 'true' : undefined}
-                    className="ve-site-row hover:bg-accent/60 flex items-start justify-between gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors"
+                    className="op-site-row hover:bg-accent/60 flex items-start justify-between gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors"
                     onMouseEnter={() => setHoveredId(s.id)}
                     onMouseLeave={() => setHoveredId(null)}
                     onClick={() => setSelectedId(s.id)}
@@ -77,7 +77,7 @@ export function SitesPage() {
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <Pill tone={s.isActive ? 'success' : 'neutral'}>{s.isActive ? 'In use' : 'Not in use'}</Pill>
-                      <span className="ve-num text-muted-foreground text-xs">{s.radiusM} m</span>
+                      <span className="op-num text-muted-foreground text-xs">{s.radiusM} m</span>
                     </div>
                   </div>
                 ))

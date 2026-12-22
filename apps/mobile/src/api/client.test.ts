@@ -1,4 +1,4 @@
-import type { AuthTokens } from '@ve/shared';
+import type { AuthTokens } from '@onplot/shared';
 import { createApiClient, type FetchLike, type TokenStore } from './client';
 import { ApiError, NetworkError } from './errors';
 

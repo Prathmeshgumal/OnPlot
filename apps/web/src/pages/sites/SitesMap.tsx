@@ -1,4 +1,4 @@
-import type { SiteDto } from '@ve/shared';
+import type { SiteDto } from '@onplot/shared';
 import L from 'leaflet';
 import { Fragment, useEffect, useRef } from 'react';
 import { Circle, MapContainer, Marker, Tooltip, useMap } from 'react-leaflet';
@@ -17,7 +17,7 @@ const IN_USE = '#FF5B14';
 const NOT_IN_USE = '#8A8A90';
 
 const pinIcon = (inUse: boolean) =>
-  L.divIcon({ className: '', html: `<div class="ve-pin${inUse ? '' : ' ve-pin-off'}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+  L.divIcon({ className: '', html: `<div class="op-pin${inUse ? '' : ' op-pin-off'}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
 
 function boundsOf(sites: SiteDto[]): L.LatLngBounds {
   if (sites.length === 0) return INDIA_BOUNDS;

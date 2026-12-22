@@ -1,6 +1,6 @@
 import { PermissionsAndroid } from 'react-native';
-import type { MeTodayResponse } from '@ve/shared';
-import NativeVeDevice from '../../specs/NativeVeDevice';
+import type { MeTodayResponse } from '@onplot/shared';
+import NativeOnPlotDevice from '../../specs/NativeOnPlotDevice';
 import { getDeviceInfo } from './device';
 
 export interface ReminderText {
@@ -21,9 +21,9 @@ export async function scheduleCheckoutReminder(
   text: ReminderText,
 ): Promise<boolean> {
   if (!(await ensureNotificationPermission())) return false;
-  return NativeVeDevice.scheduleReminder(today.workDate, today.reminderTime, today.timezone, text.title, text.body);
+  return NativeOnPlotDevice.scheduleReminder(today.workDate, today.reminderTime, today.timezone, text.title, text.body);
 }
 
 export function cancelCheckoutReminder(): Promise<void> {
-  return NativeVeDevice.cancelReminder();
+  return NativeOnPlotDevice.cancelReminder();
 }

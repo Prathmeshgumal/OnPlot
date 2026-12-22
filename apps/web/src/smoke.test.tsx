@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { normalizePhone } from '@ve/shared';
+import { normalizePhone } from '@onplot/shared';
 import { expect, test } from 'vitest';
 import { Button } from './components/ui/button';
 

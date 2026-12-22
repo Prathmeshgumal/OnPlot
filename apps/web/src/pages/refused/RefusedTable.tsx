@@ -1,4 +1,4 @@
-import type { RefusedAttemptDto } from '@ve/shared';
+import type { RefusedAttemptDto } from '@onplot/shared';
 import { DataTable, SimpleTable, type Column } from '../../components/DataTable';
 import { refusedWhere } from '../../lib/refused';
 import { formatTime, formatWorkDate } from '../../lib/time';
@@ -32,7 +32,7 @@ export function RefusedTable({ rows, tz, onOpen, fetching, showName = true, plai
             onOpen(a);
           }}
         >
-          {formatWorkDate(a.workDate)} <span className="ve-num text-muted-foreground">{formatTime(a.serverTime, tz)}</span>
+          {formatWorkDate(a.workDate)} <span className="op-num text-muted-foreground">{formatTime(a.serverTime, tz)}</span>
         </button>
       ),
     },

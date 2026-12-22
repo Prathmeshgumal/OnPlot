@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import type { SettingsDto } from '@ve/shared';
+import type { SettingsDto } from '@onplot/shared';
 import { answerConfirm } from '../../testing/confirm';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, loggedIn, renderWithAuth } from '../../testing/render';
@@ -54,7 +54,7 @@ test('the save bar only shows once something has changed, and Discard puts it ba
 test('log out is a row in the account section, with the admin shown above it', async () => {
   await renderSettings();
   const account = screen.getByTestId('settings-account');
-  expect(within(account).getByText('admin@ve.test')).toBeOnTheScreen();
+  expect(within(account).getByText('admin@onplot.test')).toBeOnTheScreen();
   expect(within(account).getByRole('button', { name: 'Log out' })).toBeOnTheScreen();
 });
 

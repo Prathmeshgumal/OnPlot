@@ -1,4 +1,4 @@
-import type { DayDto, MeTodayResponse, MyAttendanceQuery } from '@ve/shared';
+import type { DayDto, MeTodayResponse, MyAttendanceQuery } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import { AppError } from '../../lib/errors';
 import { addDays, workDateOf } from '../../lib/workdate';

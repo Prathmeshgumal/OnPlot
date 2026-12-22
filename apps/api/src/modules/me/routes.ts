@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { myAttendanceQuerySchema, type MeResponse } from '@ve/shared';
+import { myAttendanceQuerySchema, type MeResponse } from '@onplot/shared';
 import { AppError } from '../../lib/errors';
 import { authOf, requireRole } from '../../plugins/auth';
 import { toPublicUser } from '../auth/dto';

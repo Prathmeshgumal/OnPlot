@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
-import type { DayDto, MeTodayResponse } from '@ve/shared';
+import type { DayDto, MeTodayResponse } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { renderWithAuth } from '../../testing/render';
 import { HistoryScreen } from './HistoryScreen';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { AdminDayDetailDto } from '@ve/shared';
+import type { AdminDayDetailDto } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, loggedIn, renderWithAuth } from '../../testing/render';
 import { AttendanceDetailScreen, checkoutIso } from './AttendanceDetailScreen';

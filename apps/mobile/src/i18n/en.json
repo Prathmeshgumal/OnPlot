@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "VE HR"
+    "name": "OnPlot"
   },
   "common": {
     "tryAgain": "Try again",
@@ -73,7 +73,7 @@
     "locationOff": "Turn on location",
     "locationOffHelp": "Location is off on this phone",
     "permissionDenied": "Allow location",
-    "permissionHelp": "VE HR needs your location to save attendance",
+    "permissionHelp": "OnPlot needs your location to save attendance",
     "preciseRequired": "Allow precise location",
     "preciseHelp": "Turn on \"Use precise location\"",
     "lowAccuracy": "Can't find you clearly",
@@ -89,7 +89,7 @@
   },
   "reminder": {
     "title": "Did you check out?",
-    "body": "Open VE HR and tap CHECK OUT before you leave"
+    "body": "Open OnPlot and tap CHECK OUT before you leave"
   },
   "home": {
     "greeting": "Namaste, {{name}}",

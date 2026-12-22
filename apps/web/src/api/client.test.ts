@@ -1,5 +1,5 @@
 // @vitest-environment node
-import type { AuthTokens, PublicUser } from '@ve/shared';
+import type { AuthTokens, PublicUser } from '@onplot/shared';
 import { describe, expect, test, vi } from 'vitest';
 import { buildUrl, createApiClient, type FetchLike } from './client';
 import { ApiError, NetworkError } from './errors';

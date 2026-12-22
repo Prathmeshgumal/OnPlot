@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { distanceMeters, type DashboardMapDay } from '@ve/shared';
+import { distanceMeters, type DashboardMapDay } from '@onplot/shared';
 import { formatTime } from '../attendance/format';
 import type { MapTag } from '../maps/LeafletMap';
 

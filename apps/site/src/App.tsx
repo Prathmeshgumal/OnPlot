@@ -7,7 +7,7 @@ import { Experience, type FrameInfo } from './world/experience';
 import { formatTime, formatWorked, SITES, workerById, workingCount } from './world/people';
 import { ARRIVAL, OPENING, STOPS, type PhoneStep, type StopId } from './world/timeline';
 
-const GITHUB = 'https://github.com/Prathmeshgumal/Verp';
+const GITHUB = 'https://github.com/Prathmeshgumal/OnPlot';
 const CARD_WIDTH = 296;
 
 function Actions() {
@@ -128,7 +128,7 @@ export function App() {
       <nav className="nav">
         <a className="logo" href="#hero">
           <img src="/favicon.svg" alt="" width="30" height="30" />
-          VE HR
+          OnPlot
         </a>
         <span className="clock" ref={clockRef} aria-hidden="true">
           11:24 AM
@@ -209,7 +209,7 @@ export function App() {
                 <img src="/favicon.svg" alt="" width="34" height="34" />
                 <p>
                   <strong>Did you check out?</strong>
-                  Open VE HR and tap CHECK OUT before you leave
+                  Open OnPlot and tap CHECK OUT before you leave
                 </p>
               </div>
               <div className={late ? 'fix shown' : 'fix'}>

@@ -1,4 +1,4 @@
-import type { NativeDeviceInfo, Spec } from '../../specs/NativeVeDevice';
+import type { NativeDeviceInfo, Spec } from '../../specs/NativeOnPlotDevice';
 
 export type FakeFix = { lat: number; lng: number; accuracyM: number; isMock: boolean };
 export type FakeReminder = { workDate: string; reminderTime: string; timezone: string; title: string; body: string };

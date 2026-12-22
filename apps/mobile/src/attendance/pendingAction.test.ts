@@ -1,4 +1,4 @@
-import type { MeTodayResponse } from '@ve/shared';
+import type { MeTodayResponse } from '@onplot/shared';
 import { fakeState } from '../testing/fakeNative';
 import { StorageKeys } from '../storageKeys';
 import { clearPending, keyFor, loadPending, reconcilePending, savePending } from './pendingAction';

@@ -3,7 +3,7 @@ import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { AdminDayDto, RefusedAttemptDto } from '@ve/shared';
+import type { AdminDayDto, RefusedAttemptDto } from '@onplot/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { formatTime, formatWorkDateMedium } from '../../attendance/format';
 import { localToday } from '../../attendance/localDate';

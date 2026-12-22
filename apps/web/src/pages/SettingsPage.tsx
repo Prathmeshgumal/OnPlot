@@ -1,6 +1,6 @@
 import { useForm } from '@mantine/form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { isValidTimeZone, type SettingsDto } from '@ve/shared';
+import { isValidTimeZone, type SettingsDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -15,7 +15,7 @@ import { queryKeys } from '../lib/queryKeys';
 import { useCompanySettings } from '../lib/useCompanySettings';
 import { useServices } from '../services';
 
-// Same limits as settingsUpdateSchema in @ve/shared, with messages an admin can act on.
+// Same limits as settingsUpdateSchema in @onplot/shared, with messages an admin can act on.
 const schema = z.object({
   timezone: z.string().refine(isValidTimeZone, 'Pick a time zone'),
   maxAccuracyM: z.number({ error: 'Enter a number' }).int('Use whole metres').min(5, 'At least 5 m').max(500, 'At most 500 m'),

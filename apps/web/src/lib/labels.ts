@@ -1,4 +1,4 @@
-import type { AttendanceStatus, EmployeeDto } from '@ve/shared';
+import type { AttendanceStatus, EmployeeDto } from '@onplot/shared';
 import type { Tone } from '../components/Pill';
 
 export const STATUS_LABEL: Record<AttendanceStatus, string> = {

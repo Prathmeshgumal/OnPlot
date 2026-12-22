@@ -1,4 +1,4 @@
-import type { DayDto } from '@ve/shared';
+import type { DayDto } from '@onplot/shared';
 import { addDays } from './format';
 
 /** "none": before the worker joined, today with nothing yet, or in the future — never counted as absent. */

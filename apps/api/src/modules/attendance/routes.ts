@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { attendanceSubmitSchema, idempotencyKeySchema } from '@ve/shared';
+import { attendanceSubmitSchema, idempotencyKeySchema } from '@onplot/shared';
 import { AppError } from '../../lib/errors';
 import { authOf, requireRole } from '../../plugins/auth';
 import { submitAttendance, type AttendanceKind } from './service';

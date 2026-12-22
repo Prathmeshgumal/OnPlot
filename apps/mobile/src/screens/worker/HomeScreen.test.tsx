@@ -1,7 +1,7 @@
 import React from 'react';
 import { AppState, Linking, PermissionsAndroid } from 'react-native';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import type { AttendanceResult, DayDto, MeTodayResponse } from '@ve/shared';
+import type { AttendanceResult, DayDto, MeTodayResponse } from '@onplot/shared';
 import { NetworkError } from '../../api/errors';
 import { loadPending, savePending } from '../../attendance/pendingAction';
 import { fakeApi } from '../../testing/fakeApi';

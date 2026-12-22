@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { employeeCreateSchema, employeeListQuerySchema, employeeUpdateSchema } from '@ve/shared';
+import { employeeCreateSchema, employeeListQuerySchema, employeeUpdateSchema } from '@onplot/shared';
 import { idParamsSchema } from '../../lib/params';
 import { authOf } from '../../plugins/auth';
 import {
