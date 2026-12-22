@@ -58,6 +58,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @ve/web build
+      - run: pnpm --filter @ve/site build
       - run: pnpm --filter @ve/web exec playwright install --with-deps chromium
       - run: pnpm --filter @ve/web e2e
       - if: failure()
