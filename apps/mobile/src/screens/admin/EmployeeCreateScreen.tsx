@@ -3,7 +3,7 @@ import { ScrollView } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { normalizePhone, type CreatedEmployeeDto } from '@ve/shared';
+import { normalizePhone, type CreatedEmployeeDto } from '@onplot/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { queryKeys } from '../../attendance/queryKeys';
 import type { EmployeesStackParamList } from '../../navigation/types';

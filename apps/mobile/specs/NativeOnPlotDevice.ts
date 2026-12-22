@@ -35,4 +35,4 @@ export interface Spec extends TurboModule {
   readonly onLocationUpdate: CodegenTypes.EventEmitter<NativeFix>;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>('NativeVeDevice');
+export default TurboModuleRegistry.getEnforcing<Spec>('NativeOnPlotDevice');

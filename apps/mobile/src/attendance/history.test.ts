@@ -1,4 +1,4 @@
-import type { DayDto } from '@ve/shared';
+import type { DayDto } from '@onplot/shared';
 import { buildMonth, monthOf, monthRange, monthSummary, shiftMonth } from './history';
 
 const day = (workDate: string, status: DayDto['status'], extra: Partial<DayDto> = {}): DayDto => ({

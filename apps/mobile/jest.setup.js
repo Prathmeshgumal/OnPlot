@@ -1,5 +1,5 @@
-// Shared Jest setup for @ve/mobile.
-jest.mock('./specs/NativeVeDevice', () => ({
+// Shared Jest setup for @onplot/mobile.
+jest.mock('./specs/NativeOnPlotDevice', () => ({
   __esModule: true,
   default: require('./src/testing/fakeNative').fakeNative,
 }));

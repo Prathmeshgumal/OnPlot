@@ -7,6 +7,6 @@ export default defineConfig({
   target: 'node22',
   outDir: 'dist',
   clean: true,
-  // @ve/shared ships TypeScript source, so it must be bundled rather than imported at runtime.
-  noExternal: ['@ve/shared'],
+  // @onplot/shared ships TypeScript source, so it must be bundled rather than imported at runtime.
+  noExternal: ['@onplot/shared'],
 });

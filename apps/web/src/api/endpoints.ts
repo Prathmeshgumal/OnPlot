@@ -17,7 +17,7 @@ import type {
   SiteCreate,
   SiteDto,
   SiteUpdate,
-} from '@ve/shared';
+} from '@onplot/shared';
 import type { ApiClient, Query } from './client';
 
 export interface EmployeeListParams {

@@ -1,4 +1,4 @@
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -11,7 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.vehr.app.R
+import com.onplot.app.R
 
 class ReminderReceiver : BroadcastReceiver() {
     @SuppressLint("MissingPermission") // checked just below

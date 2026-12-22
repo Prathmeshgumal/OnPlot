@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { normalizePhone, type EmployeeDetailDto, type RefusedAttemptDto } from '@ve/shared';
+import { normalizePhone, type EmployeeDetailDto, type RefusedAttemptDto } from '@onplot/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { addDays, formatTime, formatWorkDateMedium, toIsoWithOffset } from '../../attendance/format';
 import { localToday } from '../../attendance/localDate';

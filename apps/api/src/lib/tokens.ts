@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
-import type { Role } from '@ve/shared';
+import type { Role } from '@onplot/shared';
 
 export const ACCESS_TTL_SECONDS = 15 * 60;
 

@@ -1,1 +1,1 @@
-CREATE DATABASE ve_test;
+CREATE DATABASE onplot_test;

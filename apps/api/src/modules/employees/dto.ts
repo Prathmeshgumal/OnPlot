@@ -1,4 +1,4 @@
-import type { EmployeeDto } from '@ve/shared';
+import type { EmployeeDto } from '@onplot/shared';
 import type { UserRow } from '../../db/schema';
 
 export function toEmployeeDto(u: UserRow, siteName: string | null): EmployeeDto {

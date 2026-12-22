@@ -1,4 +1,4 @@
-import type { DashboardMapDay } from '@ve/shared';
+import type { DashboardMapDay } from '@onplot/shared';
 import { expect, test } from 'vitest';
 import { dashboardToday, site } from '../../testing/fakes';
 import { bubbleHtml, escapeHtml, siteBubbles, stackDays, stackLabel, stackTone, tagHtml, tagLabel, tagTone, visibleDays } from './workingMap';
@@ -32,8 +32,8 @@ test('tags at one site merge into a bubble at the site centre', () => {
 
 test('names are escaped before they reach the map markup', () => {
   const evil = { ...working, name: '<img src=x onerror=alert(1)>' };
-  expect(tagHtml(evil, TZ)).toBe('<div class="ve-tag ve-tag-green">&lt;img src=x onerror=alert(1)&gt; · in 09:05</div>');
-  expect(bubbleHtml({ siteId: 's1', lat: 0, lng: 0, label: 'A&B "yard"' })).toBe('<div class="ve-bubble">A&amp;B &quot;yard&quot;</div>');
+  expect(tagHtml(evil, TZ)).toBe('<div class="op-tag op-tag-green">&lt;img src=x onerror=alert(1)&gt; · in 09:05</div>');
+  expect(bubbleHtml({ siteId: 's1', lat: 0, lng: 0, label: 'A&B "yard"' })).toBe('<div class="op-bubble">A&amp;B &quot;yard&quot;</div>');
   expect(escapeHtml(`it's`)).toBe('it&#39;s');
 });
 

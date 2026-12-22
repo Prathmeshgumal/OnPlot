@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
-import type { DashboardTodayDto } from '@ve/shared';
+import type { DashboardTodayDto } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, fakeNavigation, loggedIn, renderWithAuth } from '../../testing/render';
 import { formatDistance } from './refused';

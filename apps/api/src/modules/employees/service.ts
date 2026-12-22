@@ -5,7 +5,7 @@ import type {
   EmployeeDto,
   EmployeeListQuery,
   EmployeeUpdate,
-} from '@ve/shared';
+} from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import type { DbOrTx } from '../../db/client';
 import { writeAudit } from '../../lib/audit';

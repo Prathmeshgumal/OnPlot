@@ -1,4 +1,4 @@
-import type { DashboardRefusedAttempt } from '@ve/shared';
+import type { DashboardRefusedAttempt } from '@onplot/shared';
 
 const REASON: Record<DashboardRefusedAttempt['result'], string> = {
   OUTSIDE_SITE: 'outside the site',

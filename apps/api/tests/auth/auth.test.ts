@@ -101,22 +101,22 @@ describe('admin login', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().refreshToken).toBeUndefined();
     const cookie = String(res.headers['set-cookie']);
-    expect(cookie).toMatch(/ve_rt=/);
+    expect(cookie).toMatch(/onplot_rt=/);
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Strict/i);
     expect(cookie).toMatch(/Path=\/auth/);
 
-    const value = /ve_rt=([^;]+)/.exec(cookie)![1];
+    const value = /onplot_rt=([^;]+)/.exec(cookie)![1];
     const refreshed = await app.inject({
       method: 'POST',
       url: '/auth/refresh',
-      headers: { cookie: `ve_rt=${value}` },
+      headers: { cookie: `onplot_rt=${value}` },
       payload: {},
     });
     expect(refreshed.statusCode).toBe(200);
     expect(refreshed.json().accessToken).toEqual(expect.any(String));
     expect(refreshed.json().refreshToken).toBeUndefined();
-    expect(String(refreshed.headers['set-cookie'])).toMatch(/ve_rt=/);
+    expect(String(refreshed.headers['set-cookie'])).toMatch(/onplot_rt=/);
   });
 
   it('rejects a wrong password', async () => {

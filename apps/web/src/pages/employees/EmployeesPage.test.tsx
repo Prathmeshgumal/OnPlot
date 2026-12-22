@@ -18,7 +18,7 @@ test('lists employees with site, code, mobile and status', async () => {
   const { listEmployees } = renderPage();
   const row = (await screen.findByRole('link', { name: 'Ravi Kumar' })).closest('tr')!;
   expect(within(row).getByText('+91 98765 43210')).toBeInTheDocument();
-  expect(within(row).getByText('VE-014')).toBeInTheDocument();
+  expect(within(row).getByText('OP-014')).toBeInTheDocument();
   expect(within(row).getByText('Plot 7')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Ravi Kumar' })).toHaveAttribute('href', '/employees/e1');
   expect(within(screen.getByRole('link', { name: 'Meena Shinde' }).closest('tr')!).getByText('Locked')).toBeInTheDocument();

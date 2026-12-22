@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { normalizePhone } from '@ve/shared';
+import { normalizePhone } from '@onplot/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { loginErrorKey, lostReasonKey } from '../../auth/loginErrors';
 import type { AuthStackParamList } from '../../navigation/types';
@@ -70,7 +70,7 @@ export function WorkerLoginScreen({ navigation }: Props) {
             }}
           >
             <Text color={colors.onDark} style={{ fontFamily: fonts.heading, fontSize: 16 }}>
-              VE
+              OP
             </Text>
           </View>
           <Text variant="h2" style={{ fontSize: 22 }}>

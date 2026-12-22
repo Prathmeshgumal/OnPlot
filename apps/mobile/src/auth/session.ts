@@ -1,4 +1,4 @@
-import type { PublicUser } from '@ve/shared';
+import type { PublicUser } from '@onplot/shared';
 import { prefs } from '../native/device';
 import { cancelCheckoutReminder } from '../native/reminder';
 import { StorageKeys } from '../storageKeys';

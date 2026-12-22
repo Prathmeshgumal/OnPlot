@@ -262,11 +262,16 @@ const houses: DrawSite = (p, add) => {
 
 const DRAW: Record<SiteKind, DrawSite> = { tower, pour, scaffold, dig, houses };
 
-export function drawSiteGround(p: Painter, r: number, t: number, dusk: number) {
+export function drawSiteGround(p: Painter, r: number, dusk: number) {
   p.glow(r * 1.5, '#ff9a4d', 0.85 + dusk * 0.1);
   p.disk(0, 0, r);
   p.g.fillStyle = 'rgba(214,146,84,.62)';
   p.g.fill();
+}
+
+/** The dashed line round a site, slowly turning. */
+export function drawSiteRing(p: Painter, r: number, t: number) {
+  p.disk(0, 0, r);
   p.g.setLineDash([14, 9]);
   p.g.lineDashOffset = -t * 16;
   p.g.strokeStyle = '#fff';

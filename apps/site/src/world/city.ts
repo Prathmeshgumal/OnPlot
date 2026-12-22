@@ -1,5 +1,6 @@
-import { clamp, lerp, mix, random, type Painter, type Point } from './iso';
+import { clamp, lerp, mix, random, type Painter, type Point, unproject } from './iso';
 import { AREA, BUILDINGS, isFree, METRO_LINE, PARKS, ROADS, ROUTES, STREAMS, WATER } from './pune';
+import type { Solid, Sprites } from './sprites';
 
 export interface Palette {
   ground: string;
@@ -116,9 +117,49 @@ export function drawTree(p: Painter, x: number, y: number, r: number, dark: stri
   blob(-0.12, -0.52, 0.52, light);
 }
 
-export function drawStreetTree(p: Painter, t: Tree, c: Palette) {
+/** Trees of the same kind and nearly the same size share one picture. */
+const shared = new Map<string, Solid>();
+
+export function drawStreetTree(p: Painter, sprites: Sprites, t: Tree, c: Palette) {
+  const r = Math.round(t.r * 5) / 5;
+  const key = `${t.bloom ? 'b' : t.shade < 0.5 ? 'd' : 'l'}${r}`;
+  let solid = shared.get(key);
+  if (!solid) shared.set(key, (solid = { outline: [[-r, -r], [r, -r], [r, r], [-r, r]], h: r * 3.2, pad: 0.6 }));
+  sprites.draw(p, solid, () => paintTree(p, { ...t, r }, c), t.x, t.y);
+}
+
+function paintTree(p: Painter, t: Tree, c: Palette) {
   const [dark, light] = t.bloom ? ['#c4502e', '#ea7c45'] : t.shade < 0.5 ? ['#2c6b49', '#4e9c6b'] : ['#3a7547', '#76a862'];
   drawTree(p, t.x, t.y, t.r, mix(dark!, c.right, 0.34), mix(light!, c.roof, 0.3));
+}
+
+/** The map is prepared in squares of this many metres. */
+const TILE = 90;
+/** How far a square's contents can be seen from its middle, with the longest road pieces and shadows. */
+const REACH = 75;
+
+/** Cuts lines into short pieces, grouped by square of the map, so streets off screen can be skipped. */
+function squares(lines: readonly (readonly Point[])[]) {
+  const found = new Map<string, { x: number; y: number; path: Path2D }>();
+  for (const line of lines) {
+    let last = '';
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1]!, line[i]!];
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 30);
+      for (let k = 0; k < n; k++) {
+        const from: Point = [lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)];
+        const to: Point = [lerp(a[0], b[0], (k + 1) / n), lerp(a[1], b[1], (k + 1) / n)];
+        const [u, v] = [Math.floor((from[0] + to[0]) / 2 / TILE), Math.floor((from[1] + to[1]) / 2 / TILE)];
+        const key = `${u},${v}`;
+        let square = found.get(key);
+        if (!square) found.set(key, (square = { x: (u + 0.5) * TILE, y: (v + 0.5) * TILE, path: new Path2D() }));
+        if (last !== key) square.path.moveTo(...from);
+        square.path.lineTo(...to);
+        last = key;
+      }
+    }
+  }
+  return [...found.values()];
 }
 
 let ground: ReturnType<typeof prepare> | undefined;
@@ -137,16 +178,16 @@ function prepare() {
     parks: shape(PARKS, true),
     water: shape(WATER, true),
     streams: shape(STREAMS, false),
-    roads: ROADS.map((r) => ({ width: r.width, path: shape(r.lines, false) })),
+    roads: ROADS.map((r) => ({ width: r.width, squares: squares(r.lines) })),
     middles: shape(ROUTES.filter((r) => !r.oneWay).map((r) => r.path.points), false),
     lanes: shape(ROUTES.filter((r) => r.oneWay && r.width > 7).map((r) => r.path.points), false),
   };
 }
 
-export function drawGround(p: Painter, c: Palette, flat: number, t: number) {
+/** Parks and water. */
+export function drawLand(p: Painter, c: Palette) {
   ground ??= prepare();
-  const { parks, water, streams, roads, middles, lanes } = ground;
-  const s = p.v.s;
+  const { parks, water, streams } = ground;
   p.ground((g) => {
     g.lineCap = 'round';
     g.lineJoin = 'round';
@@ -157,35 +198,60 @@ export function drawGround(p: Painter, c: Palette, flat: number, t: number) {
     g.stroke(streams);
     g.fillStyle = c.water;
     g.fill(water);
-    if (!flat) {
-      // Slow ripples down the river
-      g.save();
-      g.clip(water);
-      g.strokeStyle = 'rgba(255,255,255,.1)';
-      g.lineWidth = 1.6;
-      g.setLineDash([26, 34]);
-      g.lineDashOffset = -t * 5;
-      g.beginPath();
-      for (let k = -1100; k < 1000; k += 22) {
-        g.moveTo(k, -1700);
-        g.lineTo(k + 1500, 300);
-      }
-      g.stroke();
-      g.restore();
+  });
+}
+
+/** Is the river on screen? Looks at a grid of points, which is plenty for something this wide. */
+export function riverInView(p: Painter, w: number, h: number) {
+  ground ??= prepare();
+  for (let i = 0; i <= 16; i++)
+    for (let j = 0; j <= 10; j++) {
+      const [x, y] = unproject(p.v, (w * i) / 16, (h * j) / 10);
+      if (WATER.some((q) => inside(q, x, y))) return true;
     }
+  return false;
+}
+
+/** Slow ripples down the river. */
+export function drawRipples(p: Painter, t: number) {
+  ground ??= prepare();
+  const { water } = ground;
+  p.ground((g) => {
+    g.clip(water);
+    g.strokeStyle = 'rgba(255,255,255,.1)';
+    g.lineWidth = 1.6;
+    g.setLineDash([26, 34]);
+    g.lineDashOffset = -t * 5;
+    g.beginPath();
+    for (let k = -1100; k < 1000; k += 22) {
+      g.moveTo(k, -1700);
+      g.lineTo(k + 1500, 300);
+    }
+    g.stroke();
+  });
+}
+
+export function drawStreets(p: Painter, c: Palette, flat: number, visible: (x: number, y: number, reach: number) => boolean) {
+  ground ??= prepare();
+  const { middles, lanes } = ground;
+  const roads = ground.roads.map((r) => ({ width: r.width, near: r.squares.filter((q) => visible(q.x, q.y, REACH)) }));
+  const s = p.v.s;
+  p.ground((g) => {
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
     // Footpaths first, then tarmac over them
     if (s > 0.8) {
       g.strokeStyle = mix(c.road, flat ? '#ffffff' : c.roof, flat ? 1 : 0.55);
       for (const r of roads)
         if (r.width > 4) {
           g.lineWidth = r.width + (r.width > 6 ? 4.4 : 2);
-          g.stroke(r.path);
+          for (const q of r.near) g.stroke(q.path);
         }
     }
     g.strokeStyle = c.road;
     for (const r of roads) {
       g.lineWidth = Math.max(r.width, flat * r.width * 1.25);
-      g.stroke(r.path);
+      for (const q of r.near) g.stroke(q.path);
     }
     if (!flat && s > 1.4) {
       g.lineCap = 'butt';
@@ -201,7 +267,6 @@ export function drawGround(p: Painter, c: Palette, flat: number, t: number) {
   });
 }
 
-const TILE = 180;
 let shadows: { x: number; y: number; path: Path2D; plots: Path2D }[] | undefined;
 
 /** Building shadows falling to the right, prepared once in squares of the map. */
@@ -233,7 +298,7 @@ function prepareShadows() {
 export function drawShadows(p: Painter, alpha: number, visible: (x: number, y: number, reach: number) => boolean) {
   if (alpha <= 0) return;
   shadows ??= prepareShadows();
-  const near = shadows.filter((q) => visible(q.x, q.y, TILE));
+  const near = shadows.filter((q) => visible(q.x, q.y, REACH));
   p.ground((g) => {
     g.fillStyle = `rgba(6,16,30,${alpha})`;
     for (const q of near) g.fill(q.path);
@@ -244,7 +309,7 @@ export function drawShadows(p: Painter, alpha: number, visible: (x: number, y: n
 export function drawPlots(p: Painter, color: string, alpha: number, visible: (x: number, y: number, reach: number) => boolean) {
   if (alpha <= 0) return;
   shadows ??= prepareShadows();
-  const near = shadows.filter((q) => visible(q.x, q.y, TILE));
+  const near = shadows.filter((q) => visible(q.x, q.y, REACH));
   p.ground((g) => {
     g.globalAlpha = alpha;
     g.strokeStyle = color;

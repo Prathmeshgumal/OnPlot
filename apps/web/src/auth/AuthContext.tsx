@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { PublicUser } from '@ve/shared';
+import type { PublicUser } from '@onplot/shared';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage } from '../lib/errors';
 import { useServices } from '../services';

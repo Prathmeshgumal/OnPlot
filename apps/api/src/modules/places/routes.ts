@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { placeLinkSchema, type PlaceLinkDto } from '@ve/shared';
+import { placeLinkSchema, type PlaceLinkDto } from '@onplot/shared';
 import { AppError } from '../../lib/errors';
 import { resolveMapsText, type LinkFailure } from './googleLink';
 

@@ -1,4 +1,4 @@
-import type { AdminDayDto, AttendanceEventDto, DayDto } from '@ve/shared';
+import type { AdminDayDto, AttendanceEventDto, DayDto } from '@onplot/shared';
 import type { DayRow, EventRow } from '../../db/schema';
 import type { AdminDayRow } from './repo';
 

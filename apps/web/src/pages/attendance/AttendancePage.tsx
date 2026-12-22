@@ -1,6 +1,6 @@
 import { DownloadIcon } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { AdminDayDto, RefusedAttemptDto } from '@ve/shared';
+import type { AdminDayDto, RefusedAttemptDto } from '@onplot/shared';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -220,9 +220,9 @@ export function AttendancePage() {
               ),
             },
             { key: 'site', title: 'Site', render: (d) => d.siteName },
-            { key: 'in', title: 'In', render: (d) => <span className="ve-num">{formatTime(d.checkInAt, tz)}</span> },
-            { key: 'out', title: 'Out', render: (d) => <span className="ve-num">{d.checkOutAt ? formatTime(d.checkOutAt, tz) : '—'}</span> },
-            { key: 'hours', title: 'Hours', render: (d) => <span className="ve-num">{formatMinutes(d.workedMinutes)}</span> },
+            { key: 'in', title: 'In', render: (d) => <span className="op-num">{formatTime(d.checkInAt, tz)}</span> },
+            { key: 'out', title: 'Out', render: (d) => <span className="op-num">{d.checkOutAt ? formatTime(d.checkOutAt, tz) : '—'}</span> },
+            { key: 'hours', title: 'Hours', render: (d) => <span className="op-num">{formatMinutes(d.workedMinutes)}</span> },
             { key: 'status', title: 'Status', render: (d) => <StatusBadge status={d.status} /> },
             { key: 'flags', title: 'Flags', render: (d) => <FlagBadges flags={d.flags} needsReview={d.needsReview} /> },
           ]}

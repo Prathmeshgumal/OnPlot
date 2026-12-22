@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { AuthTokens, PublicUser } from '@ve/shared';
+import type { AuthTokens, PublicUser } from '@onplot/shared';
 import type { ApiClient } from '../api/client';
 import type { Api } from '../api/endpoints';
 import { getDeviceInfo } from '../native/device';

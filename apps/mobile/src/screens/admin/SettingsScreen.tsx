@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { SettingsDto } from '@ve/shared';
+import type { SettingsDto } from '@onplot/shared';
 import { useAuth, useUser } from '../../auth/AuthContext';
 import { formatHhMm } from '../../attendance/format';
 import { queryKeys } from '../../attendance/queryKeys';

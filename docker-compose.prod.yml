@@ -6,25 +6,25 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ve
-      POSTGRES_DB: ve
+      POSTGRES_USER: onplot
+      POSTGRES_DB: onplot
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
-      - vehr-pgdata:/var/lib/postgresql/data
+      - onplot-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 've', '-d', 've']
+      test: ['CMD', 'pg_isready', '-U', 'onplot', '-d', 'onplot']
       interval: 5s
       timeout: 3s
       retries: 10
 
   api:
     build: .
-    image: vehr-api
+    image: onplot-api
     restart: unless-stopped
     env_file: apps/api/.env
     environment:
       HOST: 0.0.0.0
-      DATABASE_URL: postgres://ve:${DB_PASSWORD}@db:5432/ve
+      DATABASE_URL: postgres://onplot:${DB_PASSWORD}@db:5432/onplot
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:
@@ -32,5 +32,5 @@ services:
         condition: service_healthy
 
 volumes:
-  vehr-pgdata:
+  onplot-pgdata:
     external: true

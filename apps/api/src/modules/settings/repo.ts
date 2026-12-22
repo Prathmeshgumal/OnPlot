@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { SettingsDto, SettingsUpdate } from '@ve/shared';
+import type { SettingsDto, SettingsUpdate } from '@onplot/shared';
 import type { DbOrTx } from '../../db/client';
 import { companySettings } from '../../db/schema';
 

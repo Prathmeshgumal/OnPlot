@@ -1,4 +1,4 @@
-import type { PublicUser } from '@ve/shared';
+import type { PublicUser } from '@onplot/shared';
 import type { UserRow } from '../../db/schema';
 
 export function toPublicUser(u: UserRow): PublicUser {

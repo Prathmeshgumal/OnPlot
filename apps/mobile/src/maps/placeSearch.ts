@@ -37,7 +37,7 @@ export function createPlaceSearch({
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const res = await fetchImpl(`${NOMINATIM}?${params}`, {
-        headers: { accept: 'application/json', 'User-Agent': 'VeHR-admin-app' },
+        headers: { accept: 'application/json', 'User-Agent': 'OnPlot-admin-app' },
         signal: controller.signal,
       });
       if (!res.ok) throw new Error(`Place search failed (${res.status})`);

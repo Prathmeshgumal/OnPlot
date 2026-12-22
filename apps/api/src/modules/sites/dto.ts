@@ -1,4 +1,4 @@
-import type { SiteDto, SiteSummary } from '@ve/shared';
+import type { SiteDto, SiteSummary } from '@onplot/shared';
 import type { SiteRow } from '../../db/schema';
 
 export function toSiteSummary(s: SiteRow): SiteSummary {

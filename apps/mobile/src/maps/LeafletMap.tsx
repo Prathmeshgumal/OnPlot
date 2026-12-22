@@ -139,7 +139,7 @@ export function LeafletMap({
         javaScriptEnabled
         // Keeps pinches and drags on the map instead of letting the page's ScrollView take them.
         nestedScrollEnabled={interactive}
-        applicationNameForUserAgent="VeHR-admin-map"
+        applicationNameForUserAgent="OnPlot-admin-map"
         onMessage={onMessage}
         style={{ flex: 1, backgroundColor: 'transparent' }}
       />

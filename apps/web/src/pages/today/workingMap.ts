@@ -1,4 +1,4 @@
-import { distanceMeters, type DashboardMapDay, type SiteDto } from '@ve/shared';
+import { distanceMeters, type DashboardMapDay, type SiteDto } from '@onplot/shared';
 import { formatTime } from '../../lib/time';
 
 /** Below this zoom, the tags at one site merge into one count bubble. */
@@ -86,14 +86,14 @@ export function escapeHtml(text: string): string {
 
 /** Leaflet divIcon markup for one tag. Names are typed by admins, so they are escaped. */
 export function tagHtml(day: DashboardMapDay, tz: string): string {
-  return `<div class="ve-tag ve-tag-${tagTone(day)}">${escapeHtml(tagLabel(day, tz))}</div>`;
+  return `<div class="op-tag op-tag-${tagTone(day)}">${escapeHtml(tagLabel(day, tz))}</div>`;
 }
 
 export function stackHtml(days: DashboardMapDay[], tz: string): string {
-  const count = days.length > 1 ? `<span class="ve-tag-count">${days.length}</span>` : '';
-  return `<div class="ve-tag ve-tag-${stackTone(days)}">${count}${escapeHtml(stackLabel(days, tz))}</div>`;
+  const count = days.length > 1 ? `<span class="op-tag-count">${days.length}</span>` : '';
+  return `<div class="op-tag op-tag-${stackTone(days)}">${count}${escapeHtml(stackLabel(days, tz))}</div>`;
 }
 
 export function bubbleHtml(bubble: SiteBubble): string {
-  return `<div class="ve-bubble">${escapeHtml(bubble.label)}</div>`;
+  return `<div class="op-bubble">${escapeHtml(bubble.label)}</div>`;
 }

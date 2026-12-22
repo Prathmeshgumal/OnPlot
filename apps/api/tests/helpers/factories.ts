@@ -53,7 +53,7 @@ export async function makeAdmin(o: { email?: string; password?: string } = {}): 
   const password = o.password ?? 'admin-password-123';
   const [user] = await testDb.db
     .insert(users)
-    .values({ role: 'admin', name: `Admin ${n}`, email: o.email ?? `admin${n}@ve.test`, passwordHash: await hashSecret(password) })
+    .values({ role: 'admin', name: `Admin ${n}`, email: o.email ?? `admin${n}@onplot.test`, passwordHash: await hashSecret(password) })
     .returning();
   return { user: user!, password };
 }

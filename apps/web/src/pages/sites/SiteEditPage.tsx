@@ -1,8 +1,8 @@
 import { useForm } from '@mantine/form';
 import { CrosshairIcon, LinkIcon, SearchIcon } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { parseCoordinates } from '@ve/shared';
-import type { SiteDto } from '@ve/shared';
+import { parseCoordinates } from '@onplot/shared';
+import type { SiteDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -198,8 +198,8 @@ function SiteEditor({ site, defaultRadiusM, maxAccuracyM }: { site: SiteDto | nu
         description="Place the pin where workers stand, then set how far from it they may check in."
       />
 
-      <div className="ve-site-edit">
-        <Panel className="ve-site-edit-map pb-4">
+      <div className="op-site-edit">
+        <Panel className="op-site-edit-map pb-4">
           <PanelHeader title="Location" />
           <div className="px-4 pt-2">
             <div className="overflow-hidden rounded-lg border">
@@ -280,7 +280,7 @@ function SiteEditor({ site, defaultRadiusM, maxAccuracyM }: { site: SiteDto | nu
                   Use my location
                 </Button>
                 {locating && progressM !== null ? (
-                  <span className="text-muted-foreground ve-num text-sm">{`Getting your location… ±${Math.round(progressM)} m`}</span>
+                  <span className="text-muted-foreground op-num text-sm">{`Getting your location… ±${Math.round(progressM)} m`}</span>
                 ) : null}
               </div>
               {note ? <p className="text-success text-sm font-medium">{note}</p> : null}
@@ -310,7 +310,7 @@ function SiteEditor({ site, defaultRadiusM, maxAccuracyM }: { site: SiteDto | nu
                   onValueChange={([value]) => form.setFieldValue('radiusM', value ?? radiusM)}
                   aria-label="Allowed distance slider"
                 />
-                <div className="text-muted-foreground ve-num flex justify-between text-[11px]">
+                <div className="text-muted-foreground op-num flex justify-between text-[11px]">
                   <span>10 m</span>
                   <span>500 m</span>
                   <span>1000 m</span>

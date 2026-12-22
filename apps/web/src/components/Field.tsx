@@ -100,7 +100,7 @@ export function NumberField({ label, description, error, className, value = '', 
       <Input
         id={id}
         inputMode="decimal"
-        className="ve-num"
+        className="op-num"
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, description, error)}
         value={text}
@@ -185,7 +185,7 @@ export function DateField({ label, description, error, className, value, onChang
           )}
         >
           <CalendarIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
-          <span className={cn('ve-num truncate', !date && 'text-muted-foreground')}>{date ? date.format('D MMM YYYY') : 'Pick a date'}</span>
+          <span className={cn('op-num truncate', !date && 'text-muted-foreground')}>{date ? date.format('D MMM YYYY') : 'Pick a date'}</span>
         </PopoverTrigger>
         <PopoverContent>
           <Calendar

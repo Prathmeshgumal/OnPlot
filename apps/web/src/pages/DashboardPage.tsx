@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { DashboardRefusedAttempt } from '@ve/shared';
+import type { DashboardRefusedAttempt } from '@onplot/shared';
 import { ArrowUpRightIcon, MapPinIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -38,7 +38,7 @@ function StatCell({ label, value, href, tone }: Stat) {
         {label}
         {href ? <ArrowUpRightIcon aria-hidden className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" /> : null}
       </span>
-      <span className={cn('ve-num mt-2 block text-[28px] leading-none font-medium tracking-tight', tone && value > 0 ? TONE_TEXT[tone] : undefined)}>{value}</span>
+      <span className={cn('op-num mt-2 block text-[28px] leading-none font-medium tracking-tight', tone && value > 0 ? TONE_TEXT[tone] : undefined)}>{value}</span>
     </>
   );
   const cell = 'bg-card group block px-4 py-3.5';
@@ -56,7 +56,7 @@ function RefusedPanel({ attempts, tz, focusedId, onShow }: { attempts: Dashboard
   return (
     <Panel>
       <PanelHeader title="Refused attempts">
-        <span className="text-danger ve-num text-xs">{attempts.length}</span>
+        <span className="text-danger op-num text-xs">{attempts.length}</span>
       </PanelHeader>
       <ul className="grid px-2 pt-1 pb-2">
         {attempts.map((a) => (
@@ -119,8 +119,8 @@ export function DashboardPage() {
         description={formatWorkDate(d.workDate)}
         actions={
           <span className="text-muted-foreground flex items-center gap-2 text-xs">
-            <span aria-hidden className={cn('ve-live size-2 rounded-full', query.isError ? 'bg-warning' : 'bg-success')} />
-            Updated <span className="ve-num">{formatTime(new Date(query.dataUpdatedAt).toISOString(), tz)}</span>
+            <span aria-hidden className={cn('op-live size-2 rounded-full', query.isError ? 'bg-warning' : 'bg-success')} />
+            Updated <span className="op-num">{formatTime(new Date(query.dataUpdatedAt).toISOString(), tz)}</span>
             {query.isError ? ' · could not refresh, retrying' : ''}
           </span>
         }
@@ -132,7 +132,7 @@ export function DashboardPage() {
         ))}
       </div>
 
-      <div className="ve-today">
+      <div className="op-today">
         <Panel className="pb-4">
           <PanelHeader title="On site today">
             <SwitchField label="Also show finished today" checked={showFinished} onChange={setShowFinished} />
@@ -151,10 +151,10 @@ export function DashboardPage() {
           </div>
         </Panel>
 
-<div className="ve-today-side grid gap-4">
-          <Panel className="ve-today-list">
+<div className="op-today-side grid gap-4">
+          <Panel className="op-today-list">
             <PanelHeader title="Working now">
-              <span className="text-muted-foreground ve-num text-xs">{d.working.length}</span>
+              <span className="text-muted-foreground op-num text-xs">{d.working.length}</span>
             </PanelHeader>
             {d.working.length === 0 ? (
               <p className="text-muted-foreground px-4 pt-1 pb-5 text-sm">Nobody is checked in right now.</p>
@@ -181,7 +181,7 @@ export function DashboardPage() {
                       ),
                     },
                     { key: 'site', title: 'Site', render: (w) => <span className="text-muted-foreground">{w.siteName}</span> },
-                    { key: 'in', title: 'Checked in', className: 'text-right', render: (w) => <span className="ve-num">{formatTime(w.checkInAt, tz)}</span> },
+                    { key: 'in', title: 'Checked in', className: 'text-right', render: (w) => <span className="op-num">{formatTime(w.checkInAt, tz)}</span> },
                   ]}
                 />
               </div>

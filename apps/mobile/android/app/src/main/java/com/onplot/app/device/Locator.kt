@@ -1,4 +1,4 @@
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.annotation.SuppressLint
 import android.content.Context

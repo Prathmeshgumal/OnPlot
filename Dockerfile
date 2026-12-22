@@ -1,4 +1,4 @@
-# API image. Build from the repo root: docker build -t vehr-api .
+# API image. Build from the repo root: docker build -t onplot-api .
 
 # Stage 1: install every package and compile TypeScript into dist/
 FROM node:22-alpine AS build
@@ -8,11 +8,11 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
-RUN pnpm install --frozen-lockfile --filter "@ve/api..."
+RUN pnpm install --frozen-lockfile --filter "@onplot/api..."
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN pnpm --filter @ve/api build
+RUN pnpm --filter @onplot/api build
 
 # Stage 2: only the packages the API needs at runtime
 FROM node:22-alpine AS deps
@@ -21,7 +21,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
-RUN pnpm install --frozen-lockfile --prod --filter "@ve/api..."
+RUN pnpm install --frozen-lockfile --prod --filter "@onplot/api..."
 
 # Stage 3: what actually runs
 FROM node:22-alpine

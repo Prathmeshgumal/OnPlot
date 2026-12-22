@@ -1,4 +1,4 @@
-package com.vehr.app.device
+package com.onplot.app.device
 
 import com.facebook.react.BaseReactPackage
 import com.facebook.react.bridge.NativeModule
@@ -6,15 +6,15 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
 
-class VeDevicePackage : BaseReactPackage() {
+class OnPlotDevicePackage : BaseReactPackage() {
     override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? =
-        if (name == VeDeviceModule.NAME) VeDeviceModule(reactContext) else null
+        if (name == OnPlotDeviceModule.NAME) OnPlotDeviceModule(reactContext) else null
 
     override fun getReactModuleInfoProvider() = ReactModuleInfoProvider {
         mapOf(
-            VeDeviceModule.NAME to ReactModuleInfo(
-                VeDeviceModule.NAME,
-                VeDeviceModule.NAME,
+            OnPlotDeviceModule.NAME to ReactModuleInfo(
+                OnPlotDeviceModule.NAME,
+                OnPlotDeviceModule.NAME,
                 false, // canOverrideExistingModule
                 false, // needsEagerInit
                 false, // isCxxModule

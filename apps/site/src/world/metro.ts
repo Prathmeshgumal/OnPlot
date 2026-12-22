@@ -42,6 +42,20 @@ const bays = STOPS.flatMap((stop) =>
   }),
 );
 
+/** Is this spot on the ground covered by the track above it, as the viewer sees it? */
+export const isUnderMetro = (x: number, y: number) => {
+  const { d, gap } = nearTrack(x + 10, y + 10);
+  return gap < (inStation(d) ? 14 : 5.5);
+};
+const nearTrack = (x: number, y: number) => {
+  let best = { d: 0, gap: Infinity };
+  for (const q of spans) {
+    const gap = Math.hypot(q.f.o.x - x, q.f.o.y - y);
+    if (gap < best.gap) best = { d: q.d, gap };
+  }
+  return best;
+};
+
 const PINK = '#e0488b';
 const STEEL: Shades = ['#fbfcfd', '#e4e8ec', '#cdd4da'];
 
@@ -83,14 +97,17 @@ const strip = (a: Point, b: Point, k0: number, k1: number, z0: number, z1: numbe
 };
 const up = (q: Point, z: number): Point3 => [...q, z];
 
-export function drawMetro(p: Painter, sprites: Sprites, add: Add, t: number, c: Palette, dusk: number, lit: string) {
+/** What to draw: everything, or only what stands still, or only what moves. */
+export type Part = 'all' | 'still' | 'moving';
+
+export function drawMetro(p: Painter, sprites: Sprites, add: Add, t: number, c: Palette, dusk: number, lit: string, part: Part) {
   const s = p.v.s;
   const tone = (q: Shades, k = 0.16 + dusk * 0.26) => [mix(q[0], c.roof, k), mix(q[1], c.left, k), mix(q[2], c.right, k)] as Shades;
   const concrete = tone(['#e9e8e2', '#c3c5c2', '#a4a9a9']);
   const dark = tone(['#8f9797', '#6d7676', '#59625f']);
   const white = tone(STEEL);
 
-  for (const { f, half, d, pier, deck, parapet } of spans) {
+  if (part !== 'moving') for (const { f, half, d, pier, deck, parapet } of spans) {
     const { x, y } = f.o;
     const near = f.near;
     // Pier and deck first, a little early so trains always sit on top
@@ -128,8 +145,9 @@ export function drawMetro(p: Painter, sprites: Sprites, add: Add, t: number, c: 
       }), 40);
   }
 
-  for (const bay of bays) stationBay(p, sprites, add, bay, { concrete, dark, white, lit, c });
+  if (part !== 'moving') for (const bay of bays) stationBay(p, sprites, add, bay, { concrete, dark, white, lit, c });
 
+  if (part === 'still') return;
   RUNS.forEach((run, way) => {
     const first = (t + way * 9) % TRAIN.every;
     for (let time = first; time < run.total; time += TRAIN.every) {
@@ -140,6 +158,8 @@ export function drawMetro(p: Painter, sprites: Sprites, add: Add, t: number, c: 
         const [q0, q1] = [LINE.spot(way ? LINE.length - from : from), LINE.spot(way ? LINE.length - from - TRAIN.car : from + TRAIN.car)];
         const n = Math.hypot(q1.x - q0.x, q1.y - q0.y) || 1;
         const f = new Frame({ x: (q0.x + q1.x) / 2, y: (q0.y + q1.y) / 2, dx: (q1.x - q0.x) / n, dy: (q1.y - q0.y) / n });
+        // On its own, a train has to stay out of sight under a station roof
+        if (part === 'moving' && inStation(way ? LINE.length - from - TRAIN.car / 2 : from + TRAIN.car / 2, 10)) continue;
         add(f.o.x + 6, f.o.y + 6, () => drawCar(p, f, i, white, lit), 40);
       }
     }

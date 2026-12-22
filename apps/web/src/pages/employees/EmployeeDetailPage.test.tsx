@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import type { EmployeeDetailDto } from '@ve/shared';
+import type { EmployeeDetailDto } from '@onplot/shared';
 import { expect, test, vi } from 'vitest';
 import type { Api } from '../../api/endpoints';
 import { NetworkError } from '../../api/errors';
@@ -88,7 +88,7 @@ test('editing sends the cleaned-up mobile number', async () => {
   await user.type(phone, '98123 45678');
   await user.click(screen.getByRole('button', { name: 'Save changes' }));
   await waitFor(() =>
-    expect(updateEmployee).toHaveBeenCalledWith('e1', { name: 'Ravi Kumar', phone: '+919812345678', employeeCode: 'VE-014', siteId: 's1' }),
+    expect(updateEmployee).toHaveBeenCalledWith('e1', { name: 'Ravi Kumar', phone: '+919812345678', employeeCode: 'OP-014', siteId: 's1' }),
   );
   expect(await screen.findByText('Saved')).toBeInTheDocument();
 });

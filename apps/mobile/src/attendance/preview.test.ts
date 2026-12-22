@@ -1,4 +1,4 @@
-import { distanceMeters, evaluateGeofence } from '@ve/shared';
+import { distanceMeters, evaluateGeofence } from '@onplot/shared';
 import { previewStatus } from './preview';
 
 const centre = { lat: 18.59, lng: 73.73 };

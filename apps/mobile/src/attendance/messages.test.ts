@@ -1,4 +1,4 @@
-import type { AttendanceResult, DayDto } from '@ve/shared';
+import type { AttendanceResult, DayDto } from '@onplot/shared';
 import i18n from '../i18n';
 import { outcomeView } from './messages';
 

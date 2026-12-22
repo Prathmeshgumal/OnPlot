@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { RefusedAttemptDto } from '@ve/shared';
+import type { RefusedAttemptDto } from '@onplot/shared';
 import { ArrowUpRightIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -14,7 +14,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="bg-card rounded-xl border px-4 py-3">
       <p className="text-muted-foreground text-xs">{label}</p>
-      <p className="ve-num mt-1.5 text-lg leading-none font-medium">{value}</p>
+      <p className="op-num mt-1.5 text-lg leading-none font-medium">{value}</p>
     </div>
   );
 }

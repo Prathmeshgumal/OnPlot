@@ -1,12 +1,12 @@
-# VE HR Mobile App Implementation Plan (Plan 2 of 3)
+# OnPlot Mobile App Implementation Plan (Plan 2 of 3)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the Android app (React Native CLI) that workers use to check in and out with GPS, and that admins use for today's summary, employees, sites and attendance. It talks to the Phase 1 API that is already merged.
 
 **Architecture:**
-- `apps/mobile` is a React Native 0.87 CLI app (New Architecture, Hermes) inside the pnpm monorepo. It imports types and zod schemas from `@ve/shared`.
-- All device work goes through **one app-local Kotlin TurboModule**, `NativeVeDevice`: location with mock flag, secure storage, plain prefs, device info, the check-out reminder alarm and UUIDs. This replaces five third-party libraries that failed the spec's vetting rule (§10.2).
+- `apps/mobile` is a React Native 0.87 CLI app (New Architecture, Hermes) inside the pnpm monorepo. It imports types and zod schemas from `@onplot/shared`.
+- All device work goes through **one app-local Kotlin TurboModule**, `NativeOnPlotDevice`: location with mock flag, secure storage, plain prefs, device info, the check-out reminder alarm and UUIDs. This replaces five third-party libraries that failed the spec's vetting rule (§10.2).
 - Screen logic lives in small pure modules that are unit-tested with Jest: API client, home state, pending key, submit flow and messages. Screens stay thin and are tested with React Native Testing Library.
 
 **Tech Stack:**
@@ -17,16 +17,16 @@
 - Kotlin with Google Play Services Location 21 (and a `LocationManager` fallback)
 - Jest 29 and @testing-library/react-native 14
 
-**Spec:** `docs/superpowers/specs/2026-09-25-ve-hr-phase1-design.md`: §5 (attendance flow and messages), §6 (tokens), §9 (mobile app), §10 (Android compatibility) and §12 (testing). Designs are in `docs/design/` (Site Ledger theme, PR #3).
+**Spec:** `docs/superpowers/specs/2026-09-25-onplot-phase1-design.md`: §5 (attendance flow and messages), §6 (tokens), §9 (mobile app), §10 (Android compatibility) and §12 (testing). Designs are in `docs/design/` (Site Ledger theme, PR #3).
 
 ## Global Constraints
 
 - **Android:** `minSdkVersion 29`. `targetSdkVersion` and `compileSdkVersion` stay at the RN 0.87.1 template values (36 and 37). Only foreground location is used; `ACCESS_BACKGROUND_LOCATION` is never requested.
 - **Library vetting (spec §10.2):** a library may be added only if its minSdk ≤ 29, it supports RN 0.87 and it is actively maintained. The only runtime dependencies allowed are the ones this plan lists.
 - **Versions, pinned exactly:** react-native 0.87.1, react 19.2.3, @react-navigation/native 7.4.1, @react-navigation/native-stack 7.19.2, @react-navigation/bottom-tabs 7.19.2, react-native-screens 4.28.0, react-native-safe-area-context 5.10.0, @tanstack/react-query 5.103.2, i18next 26.4.2, react-i18next 17.0.15, react-native-svg 15.15.5, react-native-webview 14.0.1, leaflet 1.9.4.
-- **Package:** the Android application id and Kotlin package are `com.vehr.app`. The npm package name is `@ve/mobile`.
+- **Package:** the Android application id and Kotlin package are `com.onplot.app`. The npm package name is `@onplot/mobile`.
 - **Toolchain:** JDK 17 and the Android SDK under `$HOME/Android/Sdk` (`ANDROID_HOME`), with platform 36 and 37, build-tools 36.0.0 and 37.0.0, and NDK 27.1.12297006. Node ≥ 22, pnpm 10.
-- **Transport:** debug builds may use cleartext HTTP only through the template's `usesCleartextTraffic` placeholder. Release builds are HTTPS-only, and the build fails unless `VE_API_URL` starts with `https://`.
+- **Transport:** debug builds may use cleartext HTTP only through the template's `usesCleartextTraffic` placeholder. Release builds are HTTPS-only, and the build fails unless `ONPLOT_API_URL` starts with `https://`.
 - **Worker UI (spec §9):**
   - touch targets ≥ 64 dp
   - one primary action per screen
@@ -62,22 +62,22 @@ packages/shared/src/types.ts               (Task 1: MeTodayResponse.timezone)
 apps/mobile/
   package.json  app.json  index.js  babel.config.js  metro.config.js
   jest.config.js  jest.setup.js  tsconfig.json
-  specs/NativeVeDevice.ts                  TurboModule spec (codegen input)
+  specs/NativeOnPlotDevice.ts                  TurboModule spec (codegen input)
   scripts/fetch-fonts.sh                   downloads OFL fonts into android assets
   scripts/copy-leaflet.mjs                 copies Leaflet into android assets
   scripts/check-apk-size.sh                fails CI if an APK is over 20 MB
   android/…                                RN template + edits listed per task
-  android/app/src/main/java/com/vehr/app/device/
-    VeDeviceModule.kt  VeDevicePackage.kt  SecureStore.kt  PlainPrefs.kt
+  android/app/src/main/java/com/onplot/app/device/
+    OnPlotDeviceModule.kt  OnPlotDevicePackage.kt  SecureStore.kt  PlainPrefs.kt
     Locator.kt  Reminder.kt  ReminderReceiver.kt
   android/app/src/main/assets/map/         index.html bridge.js leaflet.js leaflet.css
   src/
     App.tsx                                providers + root navigator
     services.ts  storageKeys.ts            client/api/query client; storage key names
-    native/device.ts                       typed wrapper over NativeVeDevice
+    native/device.ts                       typed wrapper over NativeOnPlotDevice
     native/location.ts                     permission + services check + best fix
     native/reminder.ts                     notification permission + schedule/cancel
-    testing/fakeNative.ts                  in-memory NativeVeDevice for Jest
+    testing/fakeNative.ts                  in-memory NativeOnPlotDevice for Jest
     testing/fakeApi.ts  testing/render.tsx testing/webView.ts   test helpers
     api/errors.ts  api/client.ts  api/tokenStore.ts  api/endpoints.ts
     auth/AuthContext.tsx  auth/session.ts  auth/loginErrors.ts
@@ -141,7 +141,7 @@ In `apps/api/tests/me.test.ts`, in the test `returns site, settings and no day b
 
 - [ ] **Step 3: Run it to verify it fails**
 
-Run: `docker compose up -d db && pnpm --filter @ve/api test -- tests/me.test.ts`
+Run: `docker compose up -d db && pnpm --filter @onplot/api test -- tests/me.test.ts`
 Expected: FAIL. The diff shows `+ "timezone": "Asia/Kolkata"` missing from the received object.
 
 - [ ] **Step 4: Implement**
@@ -163,7 +163,7 @@ In `apps/api/src/modules/me/service.ts`, add the field to the returned object in
 
 - [ ] **Step 5: Run the API suite**
 
-Run: `pnpm --filter @ve/api test && pnpm typecheck`
+Run: `pnpm --filter @onplot/api test && pnpm typecheck`
 Expected: all API tests pass (121/121) and typecheck is clean.
 
 - [ ] **Step 6: Commit**
@@ -177,7 +177,7 @@ git commit -m "send company time zone with today's status"
 
 ### Task 2: Android toolchain, app scaffold and monorepo wiring
 
-This task gives the repo an app that builds (`assembleDebug`), one Jest test that imports `@ve/shared`, and lint and typecheck that cover `apps/mobile`.
+This task gives the repo an app that builds (`assembleDebug`), one Jest test that imports `@onplot/shared`, and lint and typecheck that cover `apps/mobile`.
 
 **Files:**
 - Create: `apps/mobile/**` (from the RN 0.87.1 template, then edited as below)
@@ -186,7 +186,7 @@ This task gives the repo an app that builds (`assembleDebug`), one Jest test tha
 
 **Interfaces:**
 - Produces:
-  - the `@ve/mobile` workspace package with the scripts `test`, `typecheck`, `android`, `start`, `fonts` and `leaflet`
+  - the `@onplot/mobile` workspace package with the scripts `test`, `typecheck`, `android`, `start`, `fonts` and `leaflet`
   - Jest config with the setup file `apps/mobile/jest.setup.js`, which later tasks extend
   - BuildConfig fields `API_URL` and `TILE_URL`, read by Task 3
 
@@ -225,7 +225,7 @@ Expected: `sdkmanager --list_installed` shows all seven packages.
 Append to `~/.zshrc`:
 
 ```bash
-# Android / React Native (VE HR)
+# Android / React Native (OnPlot)
 export JAVA_HOME=$HOME/.local/jdk/current
 export ANDROID_HOME=$HOME/Android/Sdk
 export PATH=$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
@@ -237,11 +237,11 @@ Every later shell command in this plan assumes these variables. Tool shells don'
 
 ```bash
 cd /home/prathmesh/Projects/VE
-npx --yes @react-native-community/cli@20.2.0 init VeHr --version 0.87.1 \
-  --package-name com.vehr.app --directory apps/mobile --skip-install --skip-git-init
+npx --yes @react-native-community/cli@20.2.0 init OnPlot --version 0.87.1 \
+  --package-name com.onplot.app --directory apps/mobile --skip-install --skip-git-init
 cd apps/mobile
 rm -rf ios Gemfile .bundle _eslintrc.js .eslintrc.js .prettierrc.js __tests__ App.tsx
-ls android/app/src/main/java/com/vehr/app/
+ls android/app/src/main/java/com/onplot/app/
 ```
 Expected: `MainActivity.kt  MainApplication.kt`. If the CLI rejects `--package-name`, init without it and rename the package in `android/app/build.gradle` (`namespace`, `applicationId`) and the Kotlin files' `package` line and folder. Record a ruling.
 
@@ -251,7 +251,7 @@ Keep the template's `devDependencies` that start with `@babel/` and `@react-nati
 
 ```json
 {
-  "name": "@ve/mobile",
+  "name": "@onplot/mobile",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -267,7 +267,7 @@ Keep the template's `devDependencies` that start with `@babel/` and `@react-nati
     "@react-navigation/native": "7.4.1",
     "@react-navigation/native-stack": "7.19.2",
     "@tanstack/react-query": "5.103.2",
-    "@ve/shared": "workspace:*",
+    "@onplot/shared": "workspace:*",
     "i18next": "26.4.2",
     "react": "19.2.3",
     "react-i18next": "17.0.15",
@@ -291,10 +291,10 @@ Keep the template's `devDependencies` that start with `@babel/` and `@react-nati
     "typescript": "^6.0.3"
   },
   "codegenConfig": {
-    "name": "VeHrSpec",
+    "name": "OnPlotSpec",
     "type": "modules",
     "jsSrcsDir": "specs",
-    "android": { "javaPackageName": "com.vehr.app.specs" }
+    "android": { "javaPackageName": "com.onplot.app.specs" }
   },
   "engines": { "node": ">=22" }
 }
@@ -343,7 +343,7 @@ module.exports = {
 `apps/mobile/jest.setup.js` (later tasks add mocks here):
 
 ```js
-// Shared Jest setup for @ve/mobile. Later tasks append native mocks below.
+// Shared Jest setup for @onplot/mobile. Later tasks append native mocks below.
 ```
 
 `apps/mobile/tsconfig.json`:
@@ -381,7 +381,7 @@ import { Text, View } from 'react-native';
 export default function App() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>VE HR</Text>
+      <Text>OnPlot</Text>
     </View>
   );
 }
@@ -409,8 +409,8 @@ In `apps/mobile/android/build.gradle`, change `minSdkVersion = 24` to `minSdkVer
 In `apps/mobile/android/app/build.gradle`, inside `android { defaultConfig { … } }`, add:
 
 ```groovy
-        buildConfigField "String", "API_URL", "\"${System.getenv('VE_API_URL') ?: 'http://localhost:3000'}\""
-        buildConfigField "String", "TILE_URL", "\"${System.getenv('VE_TILE_URL') ?: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}\""
+        buildConfigField "String", "API_URL", "\"${System.getenv('ONPLOT_API_URL') ?: 'http://localhost:3000'}\""
+        buildConfigField "String", "TILE_URL", "\"${System.getenv('ONPLOT_TILE_URL') ?: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}\""
 ```
 
 Inside `android { … }`, add this block if the template doesn't already have it:
@@ -436,17 +436,17 @@ Expected: both files exist at the root. If pnpm nested `react-native` under `app
 `apps/mobile/src/smoke.test.ts`:
 
 ```ts
-import { normalizePhone } from '@ve/shared';
+import { normalizePhone } from '@onplot/shared';
 
-test('the mobile app can import @ve/shared', () => {
+test('the mobile app can import @onplot/shared', () => {
   expect(normalizePhone('98765 43210')).toBe('+919876543210');
 });
 ```
 
 - [ ] **Step 12: Run it**
 
-Run: `pnpm --filter @ve/mobile test`
-Expected: PASS 1/1. It "fails first" in the sense that it cannot run before Steps 6–10. If Jest can't transform `@ve/shared`, add `'^@ve/shared$': '<rootDir>/../../packages/shared/src/index.ts'` to `moduleNameMapper` and record a ruling.
+Run: `pnpm --filter @onplot/mobile test`
+Expected: PASS 1/1. It "fails first" in the sense that it cannot run before Steps 6–10. If Jest can't transform `@onplot/shared`, add `'^@onplot/shared$': '<rootDir>/../../packages/shared/src/index.ts'` to `moduleNameMapper` and record a ruling.
 
 - [ ] **Step 13: Lint and typecheck cover the app**
 
@@ -514,7 +514,7 @@ git commit -m "set up android app in the monorepo"
 
 ---
 
-### Task 3: `NativeVeDevice` TurboModule: device info, UUIDs, secure store, prefs
+### Task 3: `NativeOnPlotDevice` TurboModule: device info, UUIDs, secure store, prefs
 
 A single app-local TurboModule replaces `react-native-device-info`, `react-native-keychain` and `react-native-mmkv`:
 
@@ -525,9 +525,9 @@ A single app-local TurboModule replaces `react-native-device-info`, `react-nativ
 Tasks 4 and 5 add location and reminder methods to the same spec. Codegen generates abstract methods only for what the spec declares, so each task adds its own methods.
 
 **Files:**
-- Create: `apps/mobile/specs/NativeVeDevice.ts`
-- Create: `apps/mobile/android/app/src/main/java/com/vehr/app/device/{VeDeviceModule,VeDevicePackage,SecureStore,PlainPrefs}.kt`
-- Modify: `apps/mobile/android/app/src/main/java/com/vehr/app/MainApplication.kt`
+- Create: `apps/mobile/specs/NativeOnPlotDevice.ts`
+- Create: `apps/mobile/android/app/src/main/java/com/onplot/app/device/{OnPlotDeviceModule,OnPlotDevicePackage,SecureStore,PlainPrefs}.kt`
+- Modify: `apps/mobile/android/app/src/main/java/com/onplot/app/MainApplication.kt`
 - Modify: `apps/mobile/android/app/src/main/AndroidManifest.xml` (`allowBackup`)
 - Create: `apps/mobile/src/native/device.ts`, `apps/mobile/src/testing/fakeNative.ts`
 - Modify: `apps/mobile/jest.setup.js`
@@ -545,7 +545,7 @@ Tasks 4 and 5 add location and reminder methods to the same spec. Codegen genera
 
 - [ ] **Step 1: Write the spec**
 
-`apps/mobile/specs/NativeVeDevice.ts`:
+`apps/mobile/specs/NativeOnPlotDevice.ts`:
 
 ```ts
 import type { TurboModule } from 'react-native';
@@ -571,7 +571,7 @@ export interface Spec extends TurboModule {
   prefDelete(key: string): Promise<void>;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>('NativeVeDevice');
+export default TurboModuleRegistry.getEnforcing<Spec>('NativeOnPlotDevice');
 ```
 
 - [ ] **Step 2: Write the fake and install it in Jest**
@@ -579,7 +579,7 @@ export default TurboModuleRegistry.getEnforcing<Spec>('NativeVeDevice');
 `apps/mobile/src/testing/fakeNative.ts`:
 
 ```ts
-import type { NativeDeviceInfo, Spec } from '../../specs/NativeVeDevice';
+import type { NativeDeviceInfo, Spec } from '../../specs/NativeOnPlotDevice';
 
 export type FakeFix = { lat: number; lng: number; accuracyM: number; isMock: boolean };
 export type FakeReminder = { workDate: string; reminderTime: string; timezone: string; title: string; body: string };
@@ -643,8 +643,8 @@ export const fakeNative = {
 Replace `apps/mobile/jest.setup.js` with:
 
 ```js
-// Shared Jest setup for @ve/mobile.
-jest.mock('./specs/NativeVeDevice', () => ({
+// Shared Jest setup for @onplot/mobile.
+jest.mock('./specs/NativeOnPlotDevice', () => ({
   __esModule: true,
   default: require('./src/testing/fakeNative').fakeNative,
 }));
@@ -700,7 +700,7 @@ test('randomUuid returns distinct values', async () => {
 
 - [ ] **Step 4: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/mobile test -- src/native/device.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/native/device.test.ts`
 Expected: FAIL with `Cannot find module './device'`.
 
 - [ ] **Step 5: Implement the JS wrapper**
@@ -708,7 +708,7 @@ Expected: FAIL with `Cannot find module './device'`.
 `apps/mobile/src/native/device.ts`:
 
 ```ts
-import NativeVeDevice from '../../specs/NativeVeDevice';
+import NativeOnPlotDevice from '../../specs/NativeOnPlotDevice';
 
 export interface DeviceInfo {
   deviceId: string;
@@ -723,7 +723,7 @@ let cached: Promise<DeviceInfo> | null = null;
 
 export function getDeviceInfo(): Promise<DeviceInfo> {
   if (!cached) {
-    cached = NativeVeDevice.getDeviceInfo().catch((err: unknown) => {
+    cached = NativeOnPlotDevice.getDeviceInfo().catch((err: unknown) => {
       cached = null;
       throw err;
     });
@@ -735,20 +735,20 @@ export function resetDeviceInfoCache(): void {
   cached = null;
 }
 
-export const randomUuid = (): Promise<string> => NativeVeDevice.randomUuid();
+export const randomUuid = (): Promise<string> => NativeOnPlotDevice.randomUuid();
 
 export const secureStore = {
-  get: (key: string) => NativeVeDevice.secureGet(key),
-  set: (key: string, value: string) => NativeVeDevice.secureSet(key, value),
-  remove: (key: string) => NativeVeDevice.secureDelete(key),
+  get: (key: string) => NativeOnPlotDevice.secureGet(key),
+  set: (key: string, value: string) => NativeOnPlotDevice.secureSet(key, value),
+  remove: (key: string) => NativeOnPlotDevice.secureDelete(key),
 };
 
 export const prefs = {
-  get: (key: string) => NativeVeDevice.prefGet(key),
-  set: (key: string, value: string) => NativeVeDevice.prefSet(key, value),
-  remove: (key: string) => NativeVeDevice.prefDelete(key),
+  get: (key: string) => NativeOnPlotDevice.prefGet(key),
+  set: (key: string, value: string) => NativeOnPlotDevice.prefSet(key, value),
+  remove: (key: string) => NativeOnPlotDevice.prefDelete(key),
   async getJson<T>(key: string): Promise<T | null> {
-    const raw = await NativeVeDevice.prefGet(key);
+    const raw = await NativeOnPlotDevice.prefGet(key);
     if (raw == null) return null;
     try {
       return JSON.parse(raw) as T;
@@ -756,27 +756,27 @@ export const prefs = {
       return null;
     }
   },
-  setJson: (key: string, value: unknown) => NativeVeDevice.prefSet(key, JSON.stringify(value)),
+  setJson: (key: string, value: unknown) => NativeOnPlotDevice.prefSet(key, JSON.stringify(value)),
 };
 ```
 
 - [ ] **Step 6: Run the test**
 
-Run: `pnpm --filter @ve/mobile test -- src/native/device.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/native/device.test.ts`
 Expected: PASS 5/5.
 
 - [ ] **Step 7: Write the Kotlin side**
 
-`android/app/src/main/java/com/vehr/app/device/PlainPrefs.kt`:
+`android/app/src/main/java/com/onplot/app/device/PlainPrefs.kt`:
 
 ```kotlin
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.content.Context
 
 /** Small plain key/value store. commit() is synchronous so values are on disk before we return. */
 class PlainPrefs(context: Context) {
-    private val prefs = context.getSharedPreferences("vehr_prefs", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("onplot_prefs", Context.MODE_PRIVATE)
 
     fun get(key: String): String? = prefs.getString(key, null)
 
@@ -790,10 +790,10 @@ class PlainPrefs(context: Context) {
 }
 ```
 
-`android/app/src/main/java/com/vehr/app/device/SecureStore.kt`:
+`android/app/src/main/java/com/onplot/app/device/SecureStore.kt`:
 
 ```kotlin
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -807,7 +807,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** Values encrypted with an AES-GCM key that never leaves the AndroidKeyStore. */
 class SecureStore(context: Context) {
-    private val prefs = context.getSharedPreferences("vehr_secure", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("onplot_secure", Context.MODE_PRIVATE)
 
     fun get(name: String): String? {
         val stored = prefs.getString(name, null) ?: return null
@@ -852,7 +852,7 @@ class SecureStore(context: Context) {
 
     private companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        const val ALIAS = "vehr_secure_key"
+        const val ALIAS = "onplot_secure_key"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12
         const val TAG_BITS = 128
@@ -860,20 +860,20 @@ class SecureStore(context: Context) {
 }
 ```
 
-`android/app/src/main/java/com/vehr/app/device/VeDeviceModule.kt`:
+`android/app/src/main/java/com/onplot/app/device/OnPlotDeviceModule.kt`:
 
 ```kotlin
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.os.Build
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
-import com.vehr.app.BuildConfig
-import com.vehr.app.specs.NativeVeDeviceSpec
+import com.onplot.app.BuildConfig
+import com.onplot.app.specs.NativeOnPlotDeviceSpec
 import java.util.UUID
 
-class VeDeviceModule(private val reactContext: ReactApplicationContext) : NativeVeDeviceSpec(reactContext) {
+class OnPlotDeviceModule(private val reactContext: ReactApplicationContext) : NativeOnPlotDeviceSpec(reactContext) {
     private val prefs by lazy { PlainPrefs(reactContext) }
     private val secure by lazy { SecureStore(reactContext) }
 
@@ -929,16 +929,16 @@ class VeDeviceModule(private val reactContext: ReactApplicationContext) : Native
     }
 
     companion object {
-        const val NAME = "NativeVeDevice"
+        const val NAME = "NativeOnPlotDevice"
         private const val INSTALL_ID = "__install_id"
     }
 }
 ```
 
-`android/app/src/main/java/com/vehr/app/device/VeDevicePackage.kt`:
+`android/app/src/main/java/com/onplot/app/device/OnPlotDevicePackage.kt`:
 
 ```kotlin
-package com.vehr.app.device
+package com.onplot.app.device
 
 import com.facebook.react.BaseReactPackage
 import com.facebook.react.bridge.NativeModule
@@ -946,15 +946,15 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
 
-class VeDevicePackage : BaseReactPackage() {
+class OnPlotDevicePackage : BaseReactPackage() {
     override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? =
-        if (name == VeDeviceModule.NAME) VeDeviceModule(reactContext) else null
+        if (name == OnPlotDeviceModule.NAME) OnPlotDeviceModule(reactContext) else null
 
     override fun getReactModuleInfoProvider() = ReactModuleInfoProvider {
         mapOf(
-            VeDeviceModule.NAME to ReactModuleInfo(
-                VeDeviceModule.NAME,
-                VeDeviceModule.NAME,
+            OnPlotDeviceModule.NAME to ReactModuleInfo(
+                OnPlotDeviceModule.NAME,
+                OnPlotDeviceModule.NAME,
                 false, // canOverrideExistingModule
                 false, // needsEagerInit
                 false, // isCxxModule
@@ -965,22 +965,22 @@ class VeDevicePackage : BaseReactPackage() {
 }
 ```
 
-In `MainApplication.kt`, add `import com.vehr.app.device.VeDevicePackage`. In the `PackageList(this).packages.apply { … }` block, replace the commented `// add(MyReactNativePackage())` line with:
+In `MainApplication.kt`, add `import com.onplot.app.device.OnPlotDevicePackage`. In the `PackageList(this).packages.apply { … }` block, replace the commented `// add(MyReactNativePackage())` line with:
 
 ```kotlin
-              add(VeDevicePackage())
+              add(OnPlotDevicePackage())
 ```
 
 In `AndroidManifest.xml`, make sure the `<application>` tag has `android:allowBackup="false"`, so a cloud backup never carries the encrypted token to another phone.
 
 - [ ] **Step 8: Build to prove codegen and Kotlin compile**
 
-Run: `cd apps/mobile/android && ./gradlew assembleDebug --no-daemon -q > /tmp/vehr-build.log 2>&1; tail -20 /tmp/vehr-build.log`
-Expected: `BUILD SUCCESSFUL`. A `NativeVeDeviceSpec` "unresolved reference" error means the codegen package differs; check `app/build/generated/source/codegen/java/` for the real package and fix the import.
+Run: `cd apps/mobile/android && ./gradlew assembleDebug --no-daemon -q > /tmp/onplot-build.log 2>&1; tail -20 /tmp/onplot-build.log`
+Expected: `BUILD SUCCESSFUL`. A `NativeOnPlotDeviceSpec` "unresolved reference" error means the codegen package differs; check `app/build/generated/source/codegen/java/` for the real package and fix the import.
 
 - [ ] **Step 9: Run the mobile suite, lint, typecheck**
 
-Run: `pnpm --filter @ve/mobile test && pnpm lint && pnpm typecheck`
+Run: `pnpm --filter @onplot/mobile test && pnpm lint && pnpm typecheck`
 Expected: all green (6 tests).
 
 - [ ] **Step 10: Commit**
@@ -995,9 +995,9 @@ git commit -m "add native module for device info and storage"
 ### Task 4: Location: native best fix, and the JS permission flow
 
 **Files:**
-- Modify: `apps/mobile/specs/NativeVeDevice.ts`, `apps/mobile/src/testing/fakeNative.ts`
-- Create: `apps/mobile/android/app/src/main/java/com/vehr/app/device/Locator.kt`
-- Modify: `VeDeviceModule.kt`, `android/app/build.gradle` (play-services-location), `AndroidManifest.xml` (permissions)
+- Modify: `apps/mobile/specs/NativeOnPlotDevice.ts`, `apps/mobile/src/testing/fakeNative.ts`
+- Create: `apps/mobile/android/app/src/main/java/com/onplot/app/device/Locator.kt`
+- Modify: `OnPlotDeviceModule.kt`, `android/app/build.gradle` (play-services-location), `AndroidManifest.xml` (permissions)
 - Create: `apps/mobile/src/native/location.ts`
 - Test: `apps/mobile/src/native/location.test.ts`
 
@@ -1012,7 +1012,7 @@ git commit -m "add native module for device info and storage"
 
 - [ ] **Step 1: Extend the spec and the fake**
 
-In `specs/NativeVeDevice.ts`, add this type above `Spec`:
+In `specs/NativeOnPlotDevice.ts`, add this type above `Spec`:
 
 ```ts
 export type NativeFix = { lat: number; lng: number; accuracyM: number; isMock: boolean };
@@ -1106,7 +1106,7 @@ test('getBestFix returns null when there is no reading at all', async () => {
 
 - [ ] **Step 3: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/mobile test -- src/native/location.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/native/location.test.ts`
 Expected: FAIL with `Cannot find module './location'`.
 
 - [ ] **Step 4: Implement `location.ts`**
@@ -1115,7 +1115,7 @@ Expected: FAIL with `Cannot find module './location'`.
 
 ```ts
 import { Linking, PermissionsAndroid } from 'react-native';
-import NativeVeDevice from '../../specs/NativeVeDevice';
+import NativeOnPlotDevice from '../../specs/NativeOnPlotDevice';
 import { getDeviceInfo } from './device';
 
 export type LocationProblem = 'LOCATION_OFF' | 'PERMISSION_DENIED' | 'PRECISE_LOCATION_REQUIRED';
@@ -1131,7 +1131,7 @@ const FIX_TIMEOUT_MS = 20_000;
 
 /** Run on every tap: covers Android 11 "only this time" and settings changed while the app was open. */
 export async function ensureLocationReady(): Promise<LocationProblem | null> {
-  if (!(await NativeVeDevice.isLocationEnabled())) return 'LOCATION_OFF';
+  if (!(await NativeOnPlotDevice.isLocationEnabled())) return 'LOCATION_OFF';
   const { FINE, COARSE } = {
     FINE: PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
     COARSE: PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
@@ -1146,7 +1146,7 @@ export async function ensureLocationReady(): Promise<LocationProblem | null> {
 
 export async function getBestFix(targetAccuracyM: number, timeoutMs = FIX_TIMEOUT_MS): Promise<Fix | null> {
   try {
-    const fix = await NativeVeDevice.getCurrentPosition(timeoutMs, targetAccuracyM);
+    const fix = await NativeOnPlotDevice.getCurrentPosition(timeoutMs, targetAccuracyM);
     return { lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracyM, isMock: fix.isMock };
   } catch (err) {
     console.warn('location: no fix', err);
@@ -1165,7 +1165,7 @@ export function openAppSettings(): Promise<void> {
 
 - [ ] **Step 5: Run the tests**
 
-Run: `pnpm --filter @ve/mobile test -- src/native/location.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/native/location.test.ts`
 Expected: PASS 8/8.
 
 - [ ] **Step 6: Native side**
@@ -1183,10 +1183,10 @@ Expected: PASS 8/8.
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 ```
 
-`android/app/src/main/java/com/vehr/app/device/Locator.kt`:
+`android/app/src/main/java/com/onplot/app/device/Locator.kt`:
 
 ```kotlin
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -1294,7 +1294,7 @@ class Locator(private val context: Context) {
 }
 ```
 
-In `VeDeviceModule.kt`, add `private val locator by lazy { Locator(reactContext) }` next to the other lazies. Add these methods:
+In `OnPlotDeviceModule.kt`, add `private val locator by lazy { Locator(reactContext) }` next to the other lazies. Add these methods:
 
 ```kotlin
     override fun isLocationEnabled(promise: Promise) = respond(promise) { locator.isEnabled() }
@@ -1319,12 +1319,12 @@ In `VeDeviceModule.kt`, add `private val locator by lazy { Locator(reactContext)
 
 - [ ] **Step 7: Build**
 
-Run: `cd apps/mobile/android && ./gradlew assembleDebug --no-daemon -q > /tmp/vehr-build.log 2>&1; tail -20 /tmp/vehr-build.log`
+Run: `cd apps/mobile/android && ./gradlew assembleDebug --no-daemon -q > /tmp/onplot-build.log 2>&1; tail -20 /tmp/onplot-build.log`
 Expected: `BUILD SUCCESSFUL`, and the manifest merger reports no minSdk conflicts.
 
 - [ ] **Step 8: Suite, lint, typecheck, commit**
 
-Run: `pnpm --filter @ve/mobile test && pnpm lint && pnpm typecheck`
+Run: `pnpm --filter @onplot/mobile test && pnpm lint && pnpm typecheck`
 Expected: all green.
 
 ```bash
@@ -1341,10 +1341,10 @@ The reminder fires at the company `reminderTime` on the work date, in the compan
 Known gap: Android drops alarms on reboot. This task doesn't restore them; the manual checklist records it.
 
 **Files:**
-- Modify: `apps/mobile/specs/NativeVeDevice.ts`, `apps/mobile/src/testing/fakeNative.ts`
-- Create: `android/app/src/main/java/com/vehr/app/device/{Reminder,ReminderReceiver}.kt`
+- Modify: `apps/mobile/specs/NativeOnPlotDevice.ts`, `apps/mobile/src/testing/fakeNative.ts`
+- Create: `android/app/src/main/java/com/onplot/app/device/{Reminder,ReminderReceiver}.kt`
 - Create: `android/app/src/main/res/drawable/ic_stat_reminder.xml`
-- Modify: `VeDeviceModule.kt`, `AndroidManifest.xml`
+- Modify: `OnPlotDeviceModule.kt`, `AndroidManifest.xml`
 - Create: `apps/mobile/src/native/reminder.ts`
 - Test: `apps/mobile/src/native/reminder.test.ts`
 
@@ -1358,7 +1358,7 @@ Known gap: Android drops alarms on reboot. This task doesn't restore them; the m
 
 - [ ] **Step 1: Extend the spec and the fake**
 
-Add these members inside `Spec` in `specs/NativeVeDevice.ts`:
+Add these members inside `Spec` in `specs/NativeOnPlotDevice.ts`:
 
 ```ts
   /** Schedules the one check-out reminder; returns false if that moment has already passed. */
@@ -1429,7 +1429,7 @@ test('cancel removes the scheduled reminder', async () => {
 
 - [ ] **Step 3: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/mobile test -- src/native/reminder.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/native/reminder.test.ts`
 Expected: FAIL with `Cannot find module './reminder'`.
 
 - [ ] **Step 4: Implement `reminder.ts`**
@@ -1438,8 +1438,8 @@ Expected: FAIL with `Cannot find module './reminder'`.
 
 ```ts
 import { PermissionsAndroid } from 'react-native';
-import type { MeTodayResponse } from '@ve/shared';
-import NativeVeDevice from '../../specs/NativeVeDevice';
+import type { MeTodayResponse } from '@onplot/shared';
+import NativeOnPlotDevice from '../../specs/NativeOnPlotDevice';
 import { getDeviceInfo } from './device';
 
 export interface ReminderText {
@@ -1460,25 +1460,25 @@ export async function scheduleCheckoutReminder(
   text: ReminderText,
 ): Promise<boolean> {
   if (!(await ensureNotificationPermission())) return false;
-  return NativeVeDevice.scheduleReminder(today.workDate, today.reminderTime, today.timezone, text.title, text.body);
+  return NativeOnPlotDevice.scheduleReminder(today.workDate, today.reminderTime, today.timezone, text.title, text.body);
 }
 
 export function cancelCheckoutReminder(): Promise<void> {
-  return NativeVeDevice.cancelReminder();
+  return NativeOnPlotDevice.cancelReminder();
 }
 ```
 
 - [ ] **Step 5: Run the tests**
 
-Run: `pnpm --filter @ve/mobile test -- src/native/reminder.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/native/reminder.test.ts`
 Expected: PASS 5/5.
 
 - [ ] **Step 6: Native side**
 
-`android/app/src/main/java/com/vehr/app/device/Reminder.kt`:
+`android/app/src/main/java/com/onplot/app/device/Reminder.kt`:
 
 ```kotlin
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -1536,10 +1536,10 @@ object Reminder {
 }
 ```
 
-`android/app/src/main/java/com/vehr/app/device/ReminderReceiver.kt`:
+`android/app/src/main/java/com/onplot/app/device/ReminderReceiver.kt`:
 
 ```kotlin
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -1552,7 +1552,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.vehr.app.R
+import com.onplot.app.R
 
 class ReminderReceiver : BroadcastReceiver() {
     @SuppressLint("MissingPermission") // checked just below
@@ -1606,7 +1606,7 @@ Add this inside `<application>`:
       <receiver android:name=".device.ReminderReceiver" android:exported="false" />
 ```
 
-In `VeDeviceModule.kt`, add:
+In `OnPlotDeviceModule.kt`, add:
 
 ```kotlin
     override fun scheduleReminder(
@@ -1626,10 +1626,10 @@ In `VeDeviceModule.kt`, add:
 
 - [ ] **Step 7: Build, suite, commit**
 
-Run: `cd apps/mobile/android && ./gradlew assembleDebug --no-daemon -q > /tmp/vehr-build.log 2>&1; tail -20 /tmp/vehr-build.log`
+Run: `cd apps/mobile/android && ./gradlew assembleDebug --no-daemon -q > /tmp/onplot-build.log 2>&1; tail -20 /tmp/onplot-build.log`
 Expected: `BUILD SUCCESSFUL`.
 
-Run: `pnpm --filter @ve/mobile test && pnpm lint && pnpm typecheck`
+Run: `pnpm --filter @onplot/mobile test && pnpm lint && pnpm typecheck`
 Expected: all green.
 
 ```bash
@@ -1727,7 +1727,7 @@ test('a disabled button ignores taps and says so to screen readers', () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- i18n-keys Button`
+Run: `pnpm --filter @onplot/mobile test -- i18n-keys Button`
 Expected: FAIL. `Cannot find module './src/i18n/en.json'` and `Cannot find module './Button'`.
 
 - [ ] **Step 3: Fonts**
@@ -1760,7 +1760,7 @@ fetch IBM+Plex+Mono 500 IBMPlexMono-Medium
 fetch IBM+Plex+Mono 600 IBMPlexMono-SemiBold
 ```
 
-Run: `pnpm --filter @ve/mobile fonts && file apps/mobile/android/app/src/main/assets/fonts/*.ttf`
+Run: `pnpm --filter @onplot/mobile fonts && file apps/mobile/android/app/src/main/assets/fonts/*.ttf`
 Expected: seven files, each reported as `TrueType Font data`. On Android the file name (without `.ttf`) is the `fontFamily`. Don't set `fontWeight` together with these families.
 
 - [ ] **Step 4: Tokens**
@@ -1834,7 +1834,7 @@ In `apps/mobile/tsconfig.json`, add `"resolveJsonModule": true` to `compilerOpti
 
 ```json
 {
-  "app": { "name": "VE HR" },
+  "app": { "name": "OnPlot" },
   "common": {
     "tryAgain": "Try again",
     "ok": "OK",
@@ -2311,7 +2311,7 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
 
 - [ ] **Step 7: Run the tests**
 
-Run: `pnpm --filter @ve/mobile test`
+Run: `pnpm --filter @onplot/mobile test`
 Expected: all pass. `i18n-keys` passes because only `common.*` and `tabs.*` keys are used so far, and the Button tests pass 2/2.
 
 - [ ] **Step 8: Lint, typecheck, commit**
@@ -2363,7 +2363,7 @@ git commit -m "add app theme, fonts, icons and basic parts"
 `apps/mobile/src/api/client.test.ts`:
 
 ```ts
-import type { AuthTokens } from '@ve/shared';
+import type { AuthTokens } from '@onplot/shared';
 import { createApiClient, type FetchLike, type TokenStore } from './client';
 import { ApiError, NetworkError } from './errors';
 
@@ -2549,7 +2549,7 @@ test('auth:false requests never send a token or refresh', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/api/client.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/api/client.test.ts`
 Expected: FAIL with `Cannot find module './client'`.
 
 - [ ] **Step 3: Implement errors and client**
@@ -2585,7 +2585,7 @@ export class NetworkError extends Error {
 `apps/mobile/src/api/client.ts`:
 
 ```ts
-import type { AuthTokens } from '@ve/shared';
+import type { AuthTokens } from '@onplot/shared';
 import { ApiError, NetworkError } from './errors';
 
 export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -2773,7 +2773,7 @@ export const secureTokenStore: TokenStore = {
 
 - [ ] **Step 4: Run the client tests**
 
-Run: `pnpm --filter @ve/mobile test -- src/api/client.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/api/client.test.ts`
 Expected: PASS 10/10. If the `toBeInstanceOf(ApiError)` / `NetworkError` assertions fail, Babel is breaking `extends Error`; this is the test that catches it. Fix that before moving on (e.g. `Object.setPrototypeOf(this, new.target.prototype)` in both constructors) and record a ruling.
 
 - [ ] **Step 5: Write the failing endpoint tests**
@@ -2781,7 +2781,7 @@ Expected: PASS 10/10. If the `toBeInstanceOf(ApiError)` / `NetworkError` asserti
 `apps/mobile/src/api/endpoints.test.ts`:
 
 ```ts
-import type { AttendanceSubmit } from '@ve/shared';
+import type { AttendanceSubmit } from '@onplot/shared';
 import type { ApiClient } from './client';
 import { createApi } from './endpoints';
 import { ApiError } from './errors';
@@ -2849,7 +2849,7 @@ test('login endpoints are public', async () => {
 
 - [ ] **Step 6: Run to verify it fails**
 
-Run: `pnpm --filter @ve/mobile test -- src/api/endpoints.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/api/endpoints.test.ts`
 Expected: FAIL with `Cannot find module './endpoints'`.
 
 - [ ] **Step 7: Implement endpoints**
@@ -2872,7 +2872,7 @@ import type {
   MeTodayResponse,
   Paginated,
   SiteDto,
-} from '@ve/shared';
+} from '@onplot/shared';
 import type { ApiClient, Query } from './client';
 import { ApiError } from './errors';
 
@@ -2983,7 +2983,7 @@ export type Api = ReturnType<typeof createApi>;
 
 - [ ] **Step 8: Run all API tests, lint, typecheck, commit**
 
-Run: `pnpm --filter @ve/mobile test -- src/api && pnpm lint && pnpm typecheck`
+Run: `pnpm --filter @onplot/mobile test -- src/api && pnpm lint && pnpm typecheck`
 Expected: PASS 15/15. Lint and typecheck are clean.
 
 ```bash
@@ -3071,7 +3071,7 @@ Add this top-level section to `src/i18n/en.json`:
 `apps/mobile/src/storageKeys.ts`:
 
 ```ts
-/** Keys in the plain prefs store (NativeVeDevice prefGet/prefSet). */
+/** Keys in the plain prefs store (NativeOnPlotDevice prefGet/prefSet). */
 export const StorageKeys = {
   user: 'user',
   pendingAction: 'pendingAction',
@@ -3101,7 +3101,7 @@ export function fakeApi(overrides: Partial<Api> = {}): Api {
 import React, { type ReactElement } from 'react';
 import { render } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { PublicUser } from '@ve/shared';
+import type { PublicUser } from '@onplot/shared';
 import { AuthContext, type AuthContextValue, type AuthState } from '../auth/AuthContext';
 import type { Api } from '../api/endpoints';
 import { fakeApi } from './fakeApi';
@@ -3120,7 +3120,7 @@ export const adminUser: PublicUser = {
   role: 'admin',
   name: 'Priya Kulkarni',
   phone: null,
-  email: 'admin@ve.test',
+  email: 'admin@onplot.test',
   siteId: null,
 };
 
@@ -3204,7 +3204,7 @@ import React from 'react';
 import { Text } from 'react-native';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { AuthTokens } from '@ve/shared';
+import type { AuthTokens } from '@onplot/shared';
 import { createApiClient, type FetchLike } from '../api/client';
 import { createApi } from '../api/endpoints';
 import { secureTokenStore } from '../api/tokenStore';
@@ -3391,10 +3391,10 @@ function renderAdmin(loginAdmin = jest.fn(async () => {})) {
 
 test('logs in with email and password', async () => {
   const { loginAdmin } = renderAdmin();
-  fireEvent.changeText(screen.getByLabelText('Email'), 'admin@ve.test');
+  fireEvent.changeText(screen.getByLabelText('Email'), 'admin@onplot.test');
   fireEvent.changeText(screen.getByLabelText('Password'), 'long-password-1');
   fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
-  await waitFor(() => expect(loginAdmin).toHaveBeenCalledWith('admin@ve.test', 'long-password-1'));
+  await waitFor(() => expect(loginAdmin).toHaveBeenCalledWith('admin@onplot.test', 'long-password-1'));
 });
 
 test('wrong credentials show a plain message', async () => {
@@ -3403,7 +3403,7 @@ test('wrong credentials show a plain message', async () => {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'x', null);
     }),
   );
-  fireEvent.changeText(screen.getByLabelText('Email'), 'admin@ve.test');
+  fireEvent.changeText(screen.getByLabelText('Email'), 'admin@onplot.test');
   fireEvent.changeText(screen.getByLabelText('Password'), 'nope-nope-nope');
   fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
   expect(await screen.findByText('Wrong email or password')).toBeOnTheScreen();
@@ -3418,7 +3418,7 @@ test('worker login link goes back', () => {
 
 - [ ] **Step 4: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/auth src/screens/login`
+Run: `pnpm --filter @onplot/mobile test -- src/auth src/screens/login`
 Expected: FAIL with `Cannot find module` for `./loginErrors`, `./AuthContext` and the screen modules.
 
 - [ ] **Step 5: Implement session helpers, errors, context, services**
@@ -3426,7 +3426,7 @@ Expected: FAIL with `Cannot find module` for `./loginErrors`, `./AuthContext` an
 `apps/mobile/src/auth/session.ts`:
 
 ```ts
-import type { PublicUser } from '@ve/shared';
+import type { PublicUser } from '@onplot/shared';
 import { prefs } from '../native/device';
 import { cancelCheckoutReminder } from '../native/reminder';
 import { StorageKeys } from '../storageKeys';
@@ -3483,7 +3483,7 @@ export function lostReasonKey(reason: string | null): string | null {
 ```tsx
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { AuthTokens, PublicUser } from '@ve/shared';
+import type { AuthTokens, PublicUser } from '@onplot/shared';
 import type { ApiClient } from '../api/client';
 import type { Api } from '../api/endpoints';
 import { getDeviceInfo } from '../native/device';
@@ -3701,7 +3701,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { normalizePhone } from '@ve/shared';
+import { normalizePhone } from '@onplot/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { loginErrorKey, lostReasonKey } from '../../auth/loginErrors';
 import type { AuthStackParamList } from '../../navigation/types';
@@ -3955,7 +3955,7 @@ Note: the admin test presses the button by its name `Log in`, which is the label
 
 - [ ] **Step 8: Run the tests**
 
-Run: `pnpm --filter @ve/mobile test`
+Run: `pnpm --filter @onplot/mobile test`
 Expected: all pass: loginErrors 10, AuthContext 5, WorkerLogin 6, AdminLogin 3, plus the earlier suites and `i18n-keys`.
 
 - [ ] **Step 9: Lint, typecheck, commit**
@@ -4025,7 +4025,7 @@ Add this top-level section to `src/i18n/en.json`:
     "locationOff": "Turn on location",
     "locationOffHelp": "Location is off on this phone",
     "permissionDenied": "Allow location",
-    "permissionHelp": "VE HR needs your location to save attendance",
+    "permissionHelp": "OnPlot needs your location to save attendance",
     "preciseRequired": "Allow precise location",
     "preciseHelp": "Turn on \"Use precise location\"",
     "lowAccuracy": "Can't find you clearly",
@@ -4095,7 +4095,7 @@ test('device time carries the local offset, as the API schema requires', () => {
 `apps/mobile/src/attendance/messages.test.ts`:
 
 ```ts
-import type { AttendanceResult, DayDto } from '@ve/shared';
+import type { AttendanceResult, DayDto } from '@onplot/shared';
 import i18n from '../i18n';
 import { outcomeView } from './messages';
 
@@ -4166,7 +4166,7 @@ test('ALREADY_CHECKED_OUT shows the existing times', () => {
 `apps/mobile/src/attendance/homeState.test.ts`:
 
 ```ts
-import type { DayDto, MeTodayResponse } from '@ve/shared';
+import type { DayDto, MeTodayResponse } from '@onplot/shared';
 import { homeView } from './homeState';
 
 const site = { id: 's1', name: 'Plot 7, Hinjewadi', lat: 18.59, lng: 73.73, radiusM: 100 };
@@ -4231,7 +4231,7 @@ test("yesterday's missed checkout is reported alongside any state", () => {
 `apps/mobile/src/attendance/pendingAction.test.ts`:
 
 ```ts
-import type { MeTodayResponse } from '@ve/shared';
+import type { MeTodayResponse } from '@onplot/shared';
 import { fakeState } from '../testing/fakeNative';
 import { StorageKeys } from '../storageKeys';
 import { clearPending, keyFor, loadPending, reconcilePending, savePending } from './pendingAction';
@@ -4290,7 +4290,7 @@ test.each([
 
 - [ ] **Step 3: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/attendance`
+Run: `pnpm --filter @onplot/mobile test -- src/attendance`
 Expected: FAIL, with `Cannot find module` for each of the four modules.
 
 - [ ] **Step 4: Implement**
@@ -4363,7 +4363,7 @@ export function toIsoWithOffset(date: Date): string {
 `apps/mobile/src/attendance/messages.ts`:
 
 ```ts
-import type { AttendanceResult } from '@ve/shared';
+import type { AttendanceResult } from '@onplot/shared';
 import type { LocationProblem } from '../native/location';
 import type { IconName } from '../ui/Icon';
 
@@ -4446,7 +4446,7 @@ export function outcomeView(code: string, action: AttendanceAction, result?: Att
 `apps/mobile/src/attendance/homeState.ts`:
 
 ```ts
-import type { MeTodayResponse } from '@ve/shared';
+import type { MeTodayResponse } from '@onplot/shared';
 
 export type HomeView =
   | { kind: 'noSite' }
@@ -4475,7 +4475,7 @@ export function homeView(today: MeTodayResponse): { view: HomeView; missedYester
 `apps/mobile/src/attendance/pendingAction.ts`:
 
 ```ts
-import type { MeTodayResponse } from '@ve/shared';
+import type { MeTodayResponse } from '@onplot/shared';
 import { prefs, randomUuid } from '../native/device';
 import { StorageKeys } from '../storageKeys';
 import type { AttendanceAction } from './messages';
@@ -4529,7 +4529,7 @@ export function reconcilePending(pending: PendingAction, today: MeTodayResponse)
 
 - [ ] **Step 5: Run the tests**
 
-Run: `pnpm --filter @ve/mobile test -- src/attendance i18n-keys`
+Run: `pnpm --filter @onplot/mobile test -- src/attendance i18n-keys`
 Expected: PASS: format 5, messages 17, homeState 6, pendingAction 9, `i18n-keys` 1.
 
 - [ ] **Step 6: Lint, typecheck, commit**
@@ -4590,7 +4590,7 @@ Add to `src/i18n/en.json`:
 ```json
   "reminder": {
     "title": "Did you check out?",
-    "body": "Open VE HR and tap CHECK OUT before you leave"
+    "body": "Open OnPlot and tap CHECK OUT before you leave"
   }
 ```
 
@@ -4599,7 +4599,7 @@ Add to `src/i18n/en.json`:
 `apps/mobile/src/attendance/submitFlow.test.ts`:
 
 ```ts
-import type { AttendanceResult, DayDto, MeTodayResponse } from '@ve/shared';
+import type { AttendanceResult, DayDto, MeTodayResponse } from '@onplot/shared';
 import { ApiError, NetworkError } from '../api/errors';
 import type { Fix, LocationProblem } from '../native/location';
 import { fakeState } from '../testing/fakeNative';
@@ -4835,7 +4835,7 @@ describe('resumePendingOnLaunch', () => {
 
 - [ ] **Step 3: Run it to verify it fails**
 
-Run: `pnpm --filter @ve/mobile test -- src/attendance/submitFlow.test.ts`
+Run: `pnpm --filter @onplot/mobile test -- src/attendance/submitFlow.test.ts`
 Expected: FAIL with `Cannot find module './submitFlow'`.
 
 - [ ] **Step 4: Implement**
@@ -4843,7 +4843,7 @@ Expected: FAIL with `Cannot find module './submitFlow'`.
 `apps/mobile/src/attendance/submitFlow.ts`:
 
 ```ts
-import type { AttendanceResult, AttendanceSubmit, MeTodayResponse } from '@ve/shared';
+import type { AttendanceResult, AttendanceSubmit, MeTodayResponse } from '@onplot/shared';
 import type { Api } from '../api/endpoints';
 import { ApiError, NetworkError } from '../api/errors';
 import type { DeviceInfo } from '../native/device';
@@ -4996,12 +4996,12 @@ export function createSubmitDeps(api: Api, t: TFunction): SubmitDeps {
 
 - [ ] **Step 5: Run the tests**
 
-Run: `pnpm --filter @ve/mobile test -- src/attendance`
+Run: `pnpm --filter @onplot/mobile test -- src/attendance`
 Expected: PASS: submitFlow 17, plus the Task 9 suites.
 
 - [ ] **Step 6: Suite, lint, typecheck, commit**
 
-Run: `pnpm --filter @ve/mobile test && pnpm lint && pnpm typecheck`
+Run: `pnpm --filter @onplot/mobile test && pnpm lint && pnpm typecheck`
 Expected: all green.
 
 ```bash
@@ -5095,7 +5095,7 @@ test('company clock times are shown in 12-hour form', () => {
 `apps/mobile/src/attendance/history.test.ts`:
 
 ```ts
-import type { DayDto } from '@ve/shared';
+import type { DayDto } from '@onplot/shared';
 import { buildHistoryRows } from './history';
 
 const day = (workDate: string, status: DayDto['status'], extra: Partial<DayDto> = {}): DayDto => ({
@@ -5135,7 +5135,7 @@ test('one row per day for 30 days, newest first, gaps are absent days', () => {
 import React from 'react';
 import { Alert, Linking, PermissionsAndroid } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { AttendanceResult, DayDto, MeTodayResponse } from '@ve/shared';
+import type { AttendanceResult, DayDto, MeTodayResponse } from '@onplot/shared';
 import { NetworkError } from '../../api/errors';
 import { loadPending, savePending } from '../../attendance/pendingAction';
 import { fakeApi } from '../../testing/fakeApi';
@@ -5290,7 +5290,7 @@ test('menu → Log out asks first, then logs out', async () => {
 ```tsx
 import React from 'react';
 import { screen } from '@testing-library/react-native';
-import type { DayDto, MeTodayResponse } from '@ve/shared';
+import type { DayDto, MeTodayResponse } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { renderWithAuth } from '../../testing/render';
 import { HistoryScreen } from './HistoryScreen';
@@ -5330,7 +5330,7 @@ test('lists the last 30 days with times, hours, missed and absent days', async (
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import type { MeTodayResponse } from '@ve/shared';
+import type { MeTodayResponse } from '@onplot/shared';
 import { fakeApi } from '../testing/fakeApi';
 import { renderWithAuth } from '../testing/render';
 import { WorkerNavigator } from './WorkerNavigator';
@@ -5354,7 +5354,7 @@ test('two tabs: Home and My attendance', async () => {
 
 - [ ] **Step 3: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/attendance src/screens/worker src/navigation`
+Run: `pnpm --filter @onplot/mobile test -- src/attendance src/screens/worker src/navigation`
 Expected: FAIL. `formatHhMm is not a function`, and `Cannot find module` for `./history`, `./HomeScreen`, `./HistoryScreen` and `./WorkerNavigator`.
 
 - [ ] **Step 4: Implement the helpers**
@@ -5388,7 +5388,7 @@ export const queryKeys = {
 `apps/mobile/src/attendance/history.ts`:
 
 ```ts
-import type { DayDto } from '@ve/shared';
+import type { DayDto } from '@onplot/shared';
 import { addDays } from './format';
 
 export type HistoryRow = {
@@ -5975,7 +5975,7 @@ export function WorkerNavigator() {
 
 - [ ] **Step 6: Run the tests**
 
-Run: `pnpm --filter @ve/mobile test`
+Run: `pnpm --filter @onplot/mobile test`
 Expected: all pass: format +1, history 1, HomeScreen 11, HistoryScreen 1, WorkerNavigator 1, plus the earlier suites and `i18n-keys`.
 
 If `getByRole` can't see buttons inside the RN `Modal` mock, check that `visible` is true at that moment. RNTL renders a visible Modal's children in the tree. Don't change the test's intent.
@@ -6078,7 +6078,7 @@ Add to `src/i18n/en.json`:
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import type { DashboardTodayDto } from '@ve/shared';
+import type { DashboardTodayDto } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, loggedIn, renderWithAuth } from '../../testing/render';
 import { TodayScreen } from './TodayScreen';
@@ -6123,7 +6123,7 @@ test('log out asks first', async () => {
 ```tsx
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { AdminDayDto, Paginated } from '@ve/shared';
+import type { AdminDayDto, Paginated } from '@onplot/shared';
 import { addDays } from '../../attendance/format';
 import { localToday } from '../../attendance/localDate';
 import { fakeApi } from '../../testing/fakeApi';
@@ -6213,7 +6213,7 @@ test('more pages load on request', async () => {
 ```tsx
 import React from 'react';
 import { screen } from '@testing-library/react-native';
-import type { AdminDayDetailDto } from '@ve/shared';
+import type { AdminDayDetailDto } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, fakeNavigation, loggedIn, renderWithAuth } from '../../testing/render';
 import { AttendanceDetailScreen } from './AttendanceDetailScreen';
@@ -6272,7 +6272,7 @@ test('shows times, distances, flags and every attempt', async () => {
 ```tsx
 import React from 'react';
 import { render, screen } from '@testing-library/react-native';
-import type { DashboardTodayDto, MeTodayResponse } from '@ve/shared';
+import type { DashboardTodayDto, MeTodayResponse } from '@onplot/shared';
 import { StorageKeys } from './storageKeys';
 import { fakeState } from './testing/fakeNative';
 import { adminUser, employeeUser } from './testing/render';
@@ -6323,8 +6323,8 @@ test('a stored admin session opens the admin Today screen, never worker screens'
 
 - [ ] **Step 3: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/screens/admin src/App.test.tsx`
-Expected: FAIL with `Cannot find module` for the three screens. `App.test` fails because the Task 2 placeholder `App` only renders "VE HR".
+Run: `pnpm --filter @onplot/mobile test -- src/screens/admin src/App.test.tsx`
+Expected: FAIL with `Cannot find module` for the three screens. `App.test` fails because the Task 2 placeholder `App` only renders "OnPlot".
 
 - [ ] **Step 4: Helpers**
 
@@ -6505,7 +6505,7 @@ import { FlatList, Pressable, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { AdminDayDto } from '@ve/shared';
+import type { AdminDayDto } from '@onplot/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { addDays, formatTime, formatWorkDateMedium } from '../../attendance/format';
 import { localToday } from '../../attendance/localDate';
@@ -6912,7 +6912,7 @@ export default function App() {
 
 - [ ] **Step 7: Run the tests**
 
-Run: `pnpm --filter @ve/mobile test`
+Run: `pnpm --filter @onplot/mobile test`
 Expected: all pass: Today 2, AttendanceList 4, AttendanceDetail 1, App 3, plus everything earlier.
 
 - [ ] **Step 8: Lint, typecheck, commit**
@@ -6932,24 +6932,24 @@ Tests can't cover this part: fonts, the TurboModule, GPS and the keystore.
 - If a physical Android 10+ phone is connected with USB debugging (`adb devices` lists it), use it.
 - Otherwise:
   - install an emulator image: `sdkmanager "emulator" "system-images;android-34;google_apis;x86_64"`
-  - create a device: `avdmanager create avd -n vehr34 -k "system-images;android-34;google_apis;x86_64"`
-  - start it: `emulator -avd vehr34 &`
+  - create a device: `avdmanager create avd -n onplot34 -k "system-images;android-34;google_apis;x86_64"`
+  - start it: `emulator -avd onplot34 &`
   - the emulator needs `/dev/kvm`; if it's missing, ask the user to connect a phone
 
 ```bash
 # terminal 1: API (Postgres from docker compose) with an admin account
 docker compose up -d db
-pnpm --filter @ve/api db:migrate
-ADMIN_PASSWORD='long-password-123' pnpm --filter @ve/api seed:admin --email admin@ve.test --name "Test Admin"
-pnpm --filter @ve/api dev
+pnpm --filter @onplot/api db:migrate
+ADMIN_PASSWORD='long-password-123' pnpm --filter @onplot/api seed:admin --email admin@onplot.test --name "Test Admin"
+pnpm --filter @onplot/api dev
 # terminal 2: Metro
-pnpm --filter @ve/mobile start
+pnpm --filter @onplot/mobile start
 # terminal 3: install and route the phone's localhost:3000 to this machine
 adb reverse tcp:3000 tcp:3000 && adb reverse tcp:8081 tcp:8081
-pnpm --filter @ve/mobile android
+pnpm --filter @onplot/mobile android
 ```
 
-Create a site and an employee through the API. Get `$TOKEN` from `POST /auth/admin/login` with `{"email":"admin@ve.test","password":"long-password-123","client":"mobile"}`:
+Create a site and an employee through the API. Get `$TOKEN` from `POST /auth/admin/login` with `{"email":"admin@onplot.test","password":"long-password-123","client":"mobile"}`:
 
 ```bash
 curl -s -X POST localhost:3000/admin/sites -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
@@ -7065,7 +7065,7 @@ test.each([
 ```tsx
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { EmployeeDto } from '@ve/shared';
+import type { EmployeeDto } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, fakeNavigation, loggedIn, renderWithAuth } from '../../testing/render';
 import { EmployeesScreen } from './EmployeesScreen';
@@ -7126,7 +7126,7 @@ test('add and open', async () => {
 ```tsx
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { CreatedEmployeeDto, SiteDto } from '@ve/shared';
+import type { CreatedEmployeeDto, SiteDto } from '@onplot/shared';
 import { ApiError } from '../../api/errors';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, fakeNavigation, loggedIn, renderWithAuth } from '../../testing/render';
@@ -7202,7 +7202,7 @@ test('a bad phone number is caught on the phone', async () => {
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import type { EmployeeDetailDto } from '@ve/shared';
+import type { EmployeeDetailDto } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, fakeNavigation, loggedIn, renderWithAuth } from '../../testing/render';
 import { EmployeeDetailScreen } from './EmployeeDetailScreen';
@@ -7260,7 +7260,7 @@ test('View attendance opens the Attendance tab filtered to this employee', async
 
 - [ ] **Step 3: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/screens/admin`
+Run: `pnpm --filter @onplot/mobile test -- src/screens/admin`
 Expected: the new suites FAIL with `Cannot find module` (`./adminErrors`, `./EmployeesScreen`, …). The Task 12 suites still pass.
 
 - [ ] **Step 4: Implement helpers**
@@ -7488,7 +7488,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { normalizePhone, type CreatedEmployeeDto } from '@ve/shared';
+import { normalizePhone, type CreatedEmployeeDto } from '@onplot/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { queryKeys } from '../../attendance/queryKeys';
 import type { EmployeesStackParamList } from '../../navigation/types';
@@ -7737,7 +7737,7 @@ In `AdminNavigator`, insert this between the `TodayTab` and `AttendanceTab` scre
 
 - [ ] **Step 7: Run tests, lint, typecheck**
 
-Run: `pnpm --filter @ve/mobile test && pnpm lint && pnpm typecheck`
+Run: `pnpm --filter @onplot/mobile test && pnpm lint && pnpm typecheck`
 Expected: all pass (adminErrors 6, Employees 4, Create 3, Detail 3, plus earlier) and clean.
 
 - [ ] **Step 8: Commit**
@@ -7877,7 +7877,7 @@ test('junk from the page is ignored', () => {
 ```tsx
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
-import type { SiteDto } from '@ve/shared';
+import type { SiteDto } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { adminUser, fakeNavigation, loggedIn, renderWithAuth } from '../../testing/render';
 import { SitesScreen } from './SitesScreen';
@@ -7906,7 +7906,7 @@ test('lists sites and opens create and edit', async () => {
 import React from 'react';
 import { PermissionsAndroid } from 'react-native';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { SiteDto } from '@ve/shared';
+import type { SiteDto } from '@onplot/shared';
 import { fakeApi } from '../../testing/fakeApi';
 import { fakeState } from '../../testing/fakeNative';
 import { adminUser, fakeNavigation, loggedIn, renderWithAuth } from '../../testing/render';
@@ -7990,7 +7990,7 @@ test('a site needs a name', async () => {
 
 - [ ] **Step 4: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/mobile test -- src/maps src/screens/admin/Site`
+Run: `pnpm --filter @onplot/mobile test -- src/maps src/screens/admin/Site`
 Expected: FAIL with `Cannot find module` for `./LeafletMap`, `./SitesScreen` and `./SiteEditScreen`.
 
 - [ ] **Step 5: Map assets**
@@ -8014,7 +8014,7 @@ copyFileSync(join(dist, '..', 'LICENSE'), join(out, 'LEAFLET-LICENSE.txt'));
 console.log(`copied Leaflet into ${out}`);
 ```
 
-Run: `pnpm --filter @ve/mobile leaflet`
+Run: `pnpm --filter @onplot/mobile leaflet`
 Expected: `copied Leaflet into …/assets/map`.
 
 `apps/mobile/android/app/src/main/assets/map/index.html`:
@@ -8189,7 +8189,7 @@ export function LeafletMap({ center, radiusM, height, draggable = false, interac
         source={{ uri: MAP_URL }}
         originWhitelist={['file://*']}
         javaScriptEnabled
-        applicationNameForUserAgent="VeHR-admin-map"
+        applicationNameForUserAgent="OnPlot-admin-map"
         onMessage={onMessage}
         style={{ flex: 1, backgroundColor: 'transparent' }}
       />
@@ -8524,10 +8524,10 @@ Insert `<Tab.Screen name="SitesTab" component={SitesNavigator} />` between `Empl
 
 - [ ] **Step 10: Run tests, lint, typecheck, build**
 
-Run: `pnpm --filter @ve/mobile test && pnpm lint && pnpm typecheck`
+Run: `pnpm --filter @onplot/mobile test && pnpm lint && pnpm typecheck`
 Expected: all pass (LeafletMap 3, Sites 1, SiteEdit 6, plus everything earlier, including the AttendanceDetail test with the map added) and clean.
 
-Run: `cd apps/mobile/android && ./gradlew assembleDebug --no-daemon -q > /tmp/vehr-build.log 2>&1; tail -5 /tmp/vehr-build.log`
+Run: `cd apps/mobile/android && ./gradlew assembleDebug --no-daemon -q > /tmp/onplot-build.log 2>&1; tail -5 /tmp/onplot-build.log`
 Expected: `BUILD SUCCESSFUL`.
 
 On the phone or emulator from Task 12, log in as admin:
@@ -8560,15 +8560,15 @@ Spec §10 asks for R8 on, per-ABI APKs of at most 20 MB, HTTPS-only release buil
 
 **Interfaces:**
 - Consumes:
-  - from Task 2: `API_URL`/`TILE_URL` BuildConfig fields from `VE_API_URL`/`VE_TILE_URL`
-  - from Task 3: native package `com.vehr.app.device`
+  - from Task 2: `API_URL`/`TILE_URL` BuildConfig fields from `ONPLOT_API_URL`/`ONPLOT_TILE_URL`
+  - from Task 3: native package `com.onplot.app.device`
 - Produces:
-  - env vars `VE_KEYSTORE_FILE`, `VE_KEYSTORE_PASSWORD`, `VE_KEY_ALIAS`, `VE_KEY_PASSWORD` (optional; without them release is signed with the debug key, which is fine for CI and not for real rollout)
+  - env vars `ONPLOT_KEYSTORE_FILE`, `ONPLOT_KEYSTORE_PASSWORD`, `ONPLOT_KEY_ALIAS`, `ONPLOT_KEY_PASSWORD` (optional; without them release is signed with the debug key, which is fine for CI and not for real rollout)
   - `apps/mobile/scripts/check-apk-size.sh <dir> <maxMB>`
 
 - [ ] **Step 1: Prove the release build currently accepts plain HTTP (the failing check)**
 
-Run: `cd apps/mobile/android && VE_API_URL=http://insecure.test ./gradlew assembleRelease --no-daemon -q > /tmp/vehr-release.log 2>&1; echo "exit $?"; tail -3 /tmp/vehr-release.log`
+Run: `cd apps/mobile/android && ONPLOT_API_URL=http://insecure.test ./gradlew assembleRelease --no-daemon -q > /tmp/onplot-release.log 2>&1; echo "exit $?"; tail -3 /tmp/onplot-release.log`
 Expected: `exit 0`. The release build accepts an `http://` API. That is the bug this task closes.
 
 - [ ] **Step 2: Release config in `android/app/build.gradle`**
@@ -8590,12 +8590,12 @@ Inside `android { … }`, replace the template's `signingConfigs { … }` and `b
             keyPassword 'android'
         }
         release {
-            def ks = System.getenv('VE_KEYSTORE_FILE')
+            def ks = System.getenv('ONPLOT_KEYSTORE_FILE')
             if (ks) {
                 storeFile file(ks)
-                storePassword System.getenv('VE_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('VE_KEY_ALIAS')
-                keyPassword System.getenv('VE_KEY_PASSWORD')
+                storePassword System.getenv('ONPLOT_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ONPLOT_KEY_ALIAS')
+                keyPassword System.getenv('ONPLOT_KEY_PASSWORD')
             }
         }
     }
@@ -8604,8 +8604,8 @@ Inside `android { … }`, replace the template's `signingConfigs { … }` and `b
             signingConfig signingConfigs.debug
         }
         release {
-            // Without VE_KEYSTORE_FILE (CI, local checks) the APK is debug-signed: installable, not for rollout.
-            signingConfig System.getenv('VE_KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
+            // Without ONPLOT_KEYSTORE_FILE (CI, local checks) the APK is debug-signed: installable, not for rollout.
+            signingConfig System.getenv('ONPLOT_KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
@@ -8627,9 +8627,9 @@ At the end of the file (outside `android { }`):
 // Spec §10: release builds talk to the API over HTTPS only.
 gradle.taskGraph.whenReady { graph ->
     def releasing = graph.allTasks.any { it.project == project && it.name ==~ /(assemble|bundle|install)Release/ }
-    def apiUrl = System.getenv('VE_API_URL') ?: ''
+    def apiUrl = System.getenv('ONPLOT_API_URL') ?: ''
     if (releasing && !apiUrl.startsWith('https://')) {
-        throw new GradleException("Release builds need VE_API_URL to start with https:// (got '${apiUrl}')")
+        throw new GradleException("Release builds need ONPLOT_API_URL to start with https:// (got '${apiUrl}')")
     }
 }
 ```
@@ -8640,8 +8640,8 @@ Append to `apps/mobile/android/app/proguard-rules.pro`:
 
 ```
 # Our TurboModule is looked up by name from JS; keep it and its codegen spec.
--keep class com.vehr.app.device.** { *; }
--keep class com.vehr.app.specs.** { *; }
+-keep class com.onplot.app.device.** { *; }
+-keep class com.onplot.app.specs.** { *; }
 ```
 
 - [ ] **Step 4: Size check script**
@@ -8677,13 +8677,13 @@ Run: `chmod +x apps/mobile/scripts/check-apk-size.sh`
 
 - [ ] **Step 5: Verify the https check and the release APKs**
 
-Run: `cd apps/mobile/android && VE_API_URL=http://insecure.test ./gradlew assembleRelease --no-daemon -q > /tmp/vehr-release.log 2>&1; echo "exit $?"; grep -m1 "need VE_API_URL" /tmp/vehr-release.log`
-Expected: `exit 1` and `Release builds need VE_API_URL to start with https:// (got 'http://insecure.test')`.
+Run: `cd apps/mobile/android && ONPLOT_API_URL=http://insecure.test ./gradlew assembleRelease --no-daemon -q > /tmp/onplot-release.log 2>&1; echo "exit $?"; grep -m1 "need ONPLOT_API_URL" /tmp/onplot-release.log`
+Expected: `exit 1` and `Release builds need ONPLOT_API_URL to start with https:// (got 'http://insecure.test')`.
 
-Run: `cd apps/mobile/android && VE_API_URL=http://insecure.test ./gradlew assembleDebug --no-daemon -q > /tmp/vehr-build.log 2>&1; echo "exit $?"`
+Run: `cd apps/mobile/android && ONPLOT_API_URL=http://insecure.test ./gradlew assembleDebug --no-daemon -q > /tmp/onplot-build.log 2>&1; echo "exit $?"`
 Expected: `exit 0`. Debug builds still allow the local HTTP API.
 
-Run: `cd apps/mobile/android && VE_API_URL=https://api.example.invalid ./gradlew assembleRelease --no-daemon -q > /tmp/vehr-release.log 2>&1; echo "exit $?"; ../scripts/check-apk-size.sh app/build/outputs/apk/release 20`
+Run: `cd apps/mobile/android && ONPLOT_API_URL=https://api.example.invalid ./gradlew assembleRelease --no-daemon -q > /tmp/onplot-release.log 2>&1; echo "exit $?"; ../scripts/check-apk-size.sh app/build/outputs/apk/release 20`
 Expected: `exit 0`, then four lines (`app-arm64-v8a-release.apk`, `app-armeabi-v7a-release.apk`, `app-x86-release.apk`, `app-x86_64-release.apk`), each under 20 MB, and exit 0.
 
 Install the arm64 or x86_64 release APK on the emulator (`adb install -r app/build/outputs/apk/release/app-x86_64-release.apk`) and open it. The login screen appears, and Logcat shows no `ClassNotFoundException`/`NoSuchMethodError` (R8 did not strip the native module). With the `https://api.example.invalid` URL, a login attempt shows "Not saved, no internet" instead of crashing.
@@ -8709,11 +8709,11 @@ Append to `.github/workflows/ci.yml` under `jobs:` (same indentation as `api:`):
           cache: gradle
       - uses: android-actions/setup-android@v3
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ve/mobile test
+      - run: pnpm --filter @onplot/mobile test
       - name: Release APK
         working-directory: apps/mobile/android
         env:
-          VE_API_URL: https://api.example.invalid
+          ONPLOT_API_URL: https://api.example.invalid
         run: ./gradlew assembleRelease --no-daemon
       - name: APK size (≤ 20 MB per ABI)
         run: apps/mobile/scripts/check-apk-size.sh apps/mobile/android/app/build/outputs/apk/release 20
@@ -8734,16 +8734,16 @@ Add a new section before `## Checks`:
 ````markdown
 ## Android app
 
-One-time: JDK 17 and the Android SDK (see `docs/superpowers/plans/2026-09-25-ve-hr-mobile.md`, Task 2), then `pnpm --filter @ve/mobile fonts && pnpm --filter @ve/mobile leaflet`.
+One-time: JDK 17 and the Android SDK (see `docs/superpowers/plans/2026-09-25-onplot-mobile.md`, Task 2), then `pnpm --filter @onplot/mobile fonts && pnpm --filter @onplot/mobile leaflet`.
 
 ```bash
 adb reverse tcp:3000 tcp:3000              # phone/emulator reaches the local API as localhost:3000
-pnpm --filter @ve/mobile start             # Metro
-pnpm --filter @ve/mobile android           # build + install the debug app
+pnpm --filter @onplot/mobile start             # Metro
+pnpm --filter @onplot/mobile android           # build + install the debug app
 ```
 
-- `VE_API_URL` (default `http://localhost:3000`) and `VE_TILE_URL` (default OSM tiles) are read at build time.
-- Release: `VE_API_URL=https://… ./gradlew assembleRelease` in `apps/mobile/android`. The build fails on a non-https URL. Set `VE_KEYSTORE_FILE`, `VE_KEYSTORE_PASSWORD`, `VE_KEY_ALIAS` and `VE_KEY_PASSWORD` to sign with the real key. Without them the APK is debug-signed.
+- `ONPLOT_API_URL` (default `http://localhost:3000`) and `ONPLOT_TILE_URL` (default OSM tiles) are read at build time.
+- Release: `ONPLOT_API_URL=https://… ./gradlew assembleRelease` in `apps/mobile/android`. The build fails on a non-https URL. Set `ONPLOT_KEYSTORE_FILE`, `ONPLOT_KEYSTORE_PASSWORD`, `ONPLOT_KEY_ALIAS` and `ONPLOT_KEY_PASSWORD` to sign with the real key. Without them the APK is debug-signed.
 - APKs are split per ABI. Most phones need `app-arm64-v8a-release.apk`.
 - Before each release, run `docs/testing/mobile-manual-checklist.md`.
 ````
@@ -8755,7 +8755,7 @@ pnpm --filter @ve/mobile android           # build + install the debug app
 ```markdown
 # Mobile release checklist
 
-Run on a **release** APK (`assembleRelease` with the real `VE_API_URL`) before handing the app to workers.
+Run on a **release** APK (`assembleRelease` with the real `ONPLOT_API_URL`) before handing the app to workers.
 Record the date, build and result for each device.
 
 ## Devices (spec §10)
@@ -8788,18 +8788,18 @@ Record the date, build and result for each device.
 - [ ] Outside the site circle → "You are N m away from the site", nothing saved.
 - [ ] Double-tap CHECK IN quickly → one request, one result.
 - [ ] Phone without Google Play Services (or emulator image without it) → location still works (LocationManager fallback).
-- [ ] Low memory: open several heavy apps, return to VE HR → no crash; state restored or login shown.
+- [ ] Low memory: open several heavy apps, return to OnPlot → no crash; state restored or login shown.
 - [ ] Evening reminder: after check-in, the reminder arrives at the company reminder time if not checked out; checking out cancels it.
 
 ## Known gaps (Phase 1)
 
 - The check-out reminder is not re-scheduled after a phone reboot; it comes back the next time the app opens.
-- Release APKs are signed with the debug key unless the `VE_KEYSTORE_*` variables are set.
+- Release APKs are signed with the debug key unless the `ONPLOT_KEYSTORE_*` variables are set.
 ```
 
 - [ ] **Step 9: Final checks**
 
-Run: `pnpm lint && pnpm typecheck && pnpm test > /tmp/vehr-all.log 2>&1; echo "exit $?"; tail -15 /tmp/vehr-all.log`
+Run: `pnpm lint && pnpm typecheck && pnpm test > /tmp/onplot-all.log 2>&1; echo "exit $?"; tail -15 /tmp/onplot-all.log`
 Expected: `exit 0`; API and mobile suites all pass.
 
 Run: `git diff --stat origin/main -- .github apps/mobile/android/app/build.gradle`

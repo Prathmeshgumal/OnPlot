@@ -1,4 +1,4 @@
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.app.AlarmManager
 import android.app.NotificationChannel

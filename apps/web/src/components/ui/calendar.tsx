@@ -27,7 +27,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: R
         week: cn("mt-1 flex", d.week),
         day: cn("size-(--cell-size) p-0 text-center", d.day),
         day_button: cn(
-          "ve-num hover:bg-accent size-(--cell-size) rounded-md text-sm transition-colors outline-none focus-visible:ring-ring/40 focus-visible:ring-[3px]",
+          "op-num hover:bg-accent size-(--cell-size) rounded-md text-sm transition-colors outline-none focus-visible:ring-ring/40 focus-visible:ring-[3px]",
           d.day_button
         ),
         selected: cn("[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary", d.selected),

@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { Role } from '@ve/shared';
+import type { Role } from '@onplot/shared';
 import type { ResolvedDeps } from '../app';
 import { AppError } from '../lib/errors';
 import { verifyAccessToken } from '../lib/tokens';

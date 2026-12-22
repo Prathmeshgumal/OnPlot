@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, Switch, useWindowDimensions, Vie
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { DashboardMapDay } from '@ve/shared';
+import type { DashboardMapDay } from '@onplot/shared';
 import { dayTime, dayTone, stackDays, stackTags, visibleDays } from '../../admin/workingMap';
 import { useAuth } from '../../auth/AuthContext';
 import { formatTime, formatWorkDateMedium } from '../../attendance/format';

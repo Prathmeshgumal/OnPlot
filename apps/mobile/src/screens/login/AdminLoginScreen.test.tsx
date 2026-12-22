@@ -15,10 +15,10 @@ async function renderAdmin(loginAdmin = jest.fn(async () => {})) {
 
 test('logs in with email and password', async () => {
   const { loginAdmin } = await renderAdmin();
-  await fireEvent.changeText(screen.getByLabelText('Email'), 'admin@ve.test');
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'admin@onplot.test');
   await fireEvent.changeText(screen.getByLabelText('Password'), 'long-password-1');
   await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
-  await waitFor(() => expect(loginAdmin).toHaveBeenCalledWith('admin@ve.test', 'long-password-1'));
+  await waitFor(() => expect(loginAdmin).toHaveBeenCalledWith('admin@onplot.test', 'long-password-1'));
 });
 
 test('wrong credentials show a plain message', async () => {
@@ -27,7 +27,7 @@ test('wrong credentials show a plain message', async () => {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'x', null);
     }),
   );
-  await fireEvent.changeText(screen.getByLabelText('Email'), 'admin@ve.test');
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'admin@onplot.test');
   await fireEvent.changeText(screen.getByLabelText('Password'), 'nope-nope-nope');
   await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
   expect(await screen.findByText('Wrong email or password')).toBeOnTheScreen();

@@ -1,4 +1,4 @@
-import type { MeTodayResponse } from '@ve/shared';
+import type { MeTodayResponse } from '@onplot/shared';
 import { prefs, randomUuid } from '../native/device';
 import { StorageKeys } from '../storageKeys';
 import type { AttendanceAction } from './messages';

@@ -26,7 +26,7 @@ interface Props {
 
 export const INDIA_BOUNDS = L.latLngBounds(L.latLng(6.5, 68), L.latLng(35.5, 97.5));
 
-const pinIcon = L.divIcon({ className: '', html: '<div class="ve-pin"></div>', iconSize: [22, 22], iconAnchor: [11, 11] });
+const pinIcon = L.divIcon({ className: '', html: '<div class="op-pin"></div>', iconSize: [22, 22], iconAnchor: [11, 11] });
 
 function startBounds(center: LatLng | null, radiusM: number, overview: LatLng[]): L.LatLngBounds {
   if (center) return L.latLng(center.lat, center.lng).toBounds(radiusM * 2.4);

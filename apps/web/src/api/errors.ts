@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@ve/shared';
+import type { ErrorCode } from '@onplot/shared';
 
 export class ApiError extends Error {
   constructor(

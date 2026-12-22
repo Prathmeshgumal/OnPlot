@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { EmployeeDetailDto } from '@ve/shared';
+import type { EmployeeDetailDto } from '@onplot/shared';
 import { answerConfirm } from '../../testing/confirm';
 import { fakeApi } from '../../testing/fakeApi';
 import { addDays } from '../../attendance/format';

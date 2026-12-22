@@ -44,10 +44,10 @@ export function LoginPage() {
       <div className="w-[380px] max-w-full">
         <div className="mb-8 flex items-center gap-2.5">
           <span aria-hidden className="bg-brand grid size-9 place-items-center rounded-xl text-sm font-bold text-white">
-            VE
+            OP
           </span>
           <div>
-            <h1 className="text-xl leading-tight font-bold">VE HR</h1>
+            <h1 className="text-xl leading-tight font-bold">OnPlot</h1>
             <p className="text-muted-foreground text-sm">Admin login</p>
           </div>
         </div>

@@ -34,7 +34,7 @@ function Fact({ label, value, detail }: { label: string; value: string; detail: 
   return (
     <div className="bg-card rounded-xl border px-4 py-3">
       <p className="text-muted-foreground text-xs">{label}</p>
-      <p className="ve-num mt-1.5 text-2xl leading-none font-medium">{value}</p>
+      <p className="op-num mt-1.5 text-2xl leading-none font-medium">{value}</p>
       <p className="text-muted-foreground mt-2 text-xs leading-snug">{detail}</p>
     </div>
   );
@@ -110,7 +110,7 @@ function DayDetail({ dayId }: { dayId: string }) {
         />
       </div>
       <p className="text-sm">
-        Worked: <b className="ve-num font-medium">{formatMinutes(day.workedMinutes)}</b>
+        Worked: <b className="op-num font-medium">{formatMinutes(day.workedMinutes)}</b>
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -152,7 +152,7 @@ function DayDetail({ dayId }: { dayId: string }) {
                 <span aria-hidden className={cn('ring-card mt-1 size-3.5 rounded-full ring-4', ev.result === 'ACCEPTED' ? 'bg-success' : 'bg-brand')} />
                 <div>
                   <p className="text-sm font-medium">{`${ev.type === 'IN' ? 'Check-in' : 'Check-out'} · ${attemptResultLabel(ev.result)}`}</p>
-                  <p className="ve-num mt-0.5 text-xs">{formatDateTime(ev.serverTime, tz)}</p>
+                  <p className="op-num mt-0.5 text-xs">{formatDateTime(ev.serverTime, tz)}</p>
                   <p className="text-muted-foreground mt-0.5 text-xs">
                     {[
                       ev.distanceM != null ? `${metres(ev.distanceM)} from the centre` : null,

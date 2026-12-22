@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { screen, waitFor, within } from '@testing-library/react';
-import type { AdminDayDetailDto } from '@ve/shared';
+import type { AdminDayDetailDto } from '@onplot/shared';
 import { expect, test, vi } from 'vitest';
 import type { Api } from '../../api/endpoints';
 import { ApiError } from '../../api/errors';

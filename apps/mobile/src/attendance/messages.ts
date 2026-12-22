@@ -1,4 +1,4 @@
-import type { AttendanceResult } from '@ve/shared';
+import type { AttendanceResult } from '@onplot/shared';
 import type { LocationProblem } from '../native/location';
 import type { IconName } from '../ui/Icon';
 

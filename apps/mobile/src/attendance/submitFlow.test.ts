@@ -1,4 +1,4 @@
-import type { AttendanceResult, DayDto, MeTodayResponse } from '@ve/shared';
+import type { AttendanceResult, DayDto, MeTodayResponse } from '@onplot/shared';
 import { ApiError, NetworkError } from '../api/errors';
 import type { Fix, LocationProblem } from '../native/location';
 import { fakeState } from '../testing/fakeNative';

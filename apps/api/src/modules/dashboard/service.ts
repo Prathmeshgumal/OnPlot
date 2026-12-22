@@ -1,5 +1,5 @@
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
-import type { DashboardTodayDto } from '@ve/shared';
+import type { DashboardTodayDto } from '@onplot/shared';
 import type { ResolvedDeps } from '../../app';
 import { attendanceDays, attendanceEvents, sites, users } from '../../db/schema';
 import { workDateOf } from '../../lib/workdate';

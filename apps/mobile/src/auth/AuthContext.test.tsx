@@ -2,7 +2,7 @@ import React from 'react';
 import { Text } from 'react-native';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { AuthTokens } from '@ve/shared';
+import type { AuthTokens } from '@onplot/shared';
 import { createApiClient, type FetchLike } from '../api/client';
 import { createApi } from '../api/endpoints';
 import { secureTokenStore } from '../api/tokenStore';

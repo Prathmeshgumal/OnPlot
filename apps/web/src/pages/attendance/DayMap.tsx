@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import { useEffect } from 'react';
 import { Circle, CircleMarker, MapContainer, Tooltip, useMap } from 'react-leaflet';
-import type { AdminDayDto, SiteSummary } from '@ve/shared';
+import type { AdminDayDto, SiteSummary } from '@onplot/shared';
 import { MAP_LIMITS, OsmTiles } from '../../maps/OsmTiles';
 import { RecenterControl } from '../../maps/RecenterControl';
 

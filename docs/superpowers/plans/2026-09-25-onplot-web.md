@@ -1,4 +1,4 @@
-# VE HR Admin Web Dashboard Implementation Plan (Plan 3 of 3)
+# OnPlot Admin Web Dashboard Implementation Plan (Plan 3 of 3)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 - The app is a Vite + React + TypeScript single-page app using the Mantine UI kit.
 - It talks to the existing Fastify API (`/auth/*`, `/admin/*`, already on main) through one small fetch client:
   - The access token lives in memory only.
-  - The refresh token lives only in the API's `ve_rt` HttpOnly cookie.
+  - The refresh token lives only in the API's `onplot_rt` HttpOnly cookie.
   - An expired access token is refreshed once, no matter how many requests fail at the same moment.
 - Server data goes through TanStack Query.
 - Pages are plain components under React Router, and each page is tested with Testing Library against a fake API.
@@ -22,7 +22,7 @@
 - dayjs 1.11.23 (utc + timezone plugins), zod 4 with mantine-form-zod-resolver 1.3.0
 - Tests: Vitest 5 + jsdom + Testing Library for units, Playwright 1.63.0 for the smoke test
 
-**Spec:** `docs/superpowers/specs/2026-09-25-ve-hr-phase1-design.md`: §8 is the web dashboard; §6, §7, §12 and §13 also apply.
+**Spec:** `docs/superpowers/specs/2026-09-25-onplot-phase1-design.md`: §8 is the web dashboard; §6, §7, §12 and §13 also apply.
 
 ## Global Constraints
 
@@ -32,7 +32,7 @@
   - mantine-datatable 9.4.0, clsx 2.1.1, @tabler/icons-react 3.48.0
   - @tanstack/react-query 5.103.2 (the same as mobile), react-router 8.4.0
   - react-leaflet 5.0.0, leaflet 1.9.4, dayjs 1.11.23, mantine-form-zod-resolver 1.3.0
-  - zod ^4.6.5 (matches `@ve/shared`)
+  - zod ^4.6.5 (matches `@onplot/shared`)
   - @fontsource/archivo, @fontsource/public-sans, @fontsource/ibm-plex-mono 5.3.0
 - **Deviation from spec §8 (tables):** we use `mantine-datatable` instead of `mantine-react-table`. mantine-react-table's last release (1.3.4, February 2025) needs Mantine 6, and its v2 has been stuck in beta on Mantine 7. mantine-datatable supports Mantine 9 and is maintained.
 - **Deviation (dates):**
@@ -61,7 +61,7 @@
   - fonts: Archivo 800 for headings, Public Sans for body text, IBM Plex Mono for numbers
 - **Commits:** a single line of at most 10 plain words, with no body and no attribution trailer.
 - **Branch:** `feat/web-dashboard`, cut from `main`. Never commit to `main`.
-- **Ports:** dev web 5173, dev API 3000. E2E: API 3100, web preview 4173, database `ve_e2e`.
+- **Ports:** dev web 5173, dev API 3000. E2E: API 3100, web preview 4173, database `onplot_e2e`.
 
 ## Review Focus
 
@@ -79,7 +79,7 @@ The five failure modes most likely to hurt an admin, and the tests that cover th
 apps/web/
   package.json  index.html  vite.config.ts  tsconfig.json  .env.example
   playwright.config.ts
-  e2e/env.ts  e2e/prepare.ts  e2e/smoke.spec.ts     Task 11: fresh ve_e2e DB + smoke test
+  e2e/env.ts  e2e/prepare.ts  e2e/smoke.spec.ts     Task 11: fresh onplot_e2e DB + smoke test
   src/
     main.tsx                     BrowserRouter + providers + AuthProvider + App
     App.tsx                      routes
@@ -133,7 +133,7 @@ Tests sit next to the code as `*.test.ts(x)`.
 
 **Interfaces:**
 - Produces:
-  - the `@ve/web` workspace package with the scripts `dev`, `build`, `preview`, `test` (Vitest with `TZ=UTC`) and `typecheck`
+  - the `@onplot/web` workspace package with the scripts `dev`, `build`, `preview`, `test` (Vitest with `TZ=UTC`) and `typecheck`
   - `theme` (Mantine theme) from `src/theme.ts`
   - CSS classes `ve-num` (monospace tabular numbers) and `ve-pin` (map pin), from `src/styles.css`
   - the Vitest setup file `src/testing/setup.ts`, which later tasks rely on
@@ -152,7 +152,7 @@ git checkout -b feat/web-dashboard
 
 ```json
 {
-  "name": "@ve/web",
+  "name": "@onplot/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -173,7 +173,7 @@ git checkout -b feat/web-dashboard
     "@mantine/notifications": "9.6.2",
     "@tabler/icons-react": "3.48.0",
     "@tanstack/react-query": "5.103.2",
-    "@ve/shared": "workspace:*",
+    "@onplot/shared": "workspace:*",
     "clsx": "2.1.1",
     "dayjs": "1.11.23",
     "leaflet": "1.9.4",
@@ -254,7 +254,7 @@ VITE_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VE HR Admin</title>
+    <title>OnPlot Admin</title>
   </head>
   <body>
     <div id="root"></div>
@@ -325,7 +325,7 @@ window.HTMLElement.prototype.scrollIntoView = () => {};
 ```tsx
 import { Button, MantineProvider } from '@mantine/core';
 import { render, screen } from '@testing-library/react';
-import { normalizePhone } from '@ve/shared';
+import { normalizePhone } from '@onplot/shared';
 import { expect, test } from 'vitest';
 import { theme } from './theme';
 
@@ -340,7 +340,7 @@ test('shared code and the Mantine theme load', () => {
 });
 ```
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: FAIL with `Failed to resolve import "./theme"`.
 
 - [ ] **Step 4: Theme, global CSS and entry point**
@@ -413,7 +413,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MantineProvider theme={theme} defaultColorScheme="light">
       <Center h="100vh">
-        <Title>VE HR</Title>
+        <Title>OnPlot</Title>
       </Center>
     </MantineProvider>
   </StrictMode>,
@@ -422,7 +422,7 @@ createRoot(document.getElementById('root')!).render(
 
 - [ ] **Step 5: Run the smoke test**
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: PASS 1/1.
 
 - [ ] **Step 6: Lint the web app**
@@ -471,10 +471,10 @@ export default tseslint.config(
 
 - [ ] **Step 7: Lint, typecheck, build**
 
-Run: `pnpm lint && pnpm typecheck && pnpm --filter @ve/web build`
+Run: `pnpm lint && pnpm typecheck && pnpm --filter @onplot/web build`
 Expected: all clean. `vite build` prints `dist/index.html` and the asset sizes.
 
-Run `pnpm --filter @ve/web dev` and open http://localhost:5173. The page shows "VE HR" in Archivo on the paper background. Stop the server.
+Run `pnpm --filter @onplot/web dev` and open http://localhost:5173. The page shows "OnPlot" in Archivo on the paper background. Stop the server.
 
 - [ ] **Step 8: Commit**
 
@@ -492,7 +492,7 @@ git commit -m "set up admin web app with theme and tests"
 - Test: `apps/web/src/api/client.test.ts`, `apps/web/src/api/endpoints.test.ts`
 
 **Interfaces:**
-- Consumes: `@ve/shared` types (`AuthTokens`, `PublicUser`, DTOs, `ErrorCode`, `EmployeeCreate`, `EmployeeUpdate`, `SiteCreate`, `SiteUpdate`, `FixCheckout`, `SettingsUpdate`, `AttendanceStatus`)
+- Consumes: `@onplot/shared` types (`AuthTokens`, `PublicUser`, DTOs, `ErrorCode`, `EmployeeCreate`, `EmployeeUpdate`, `SiteCreate`, `SiteUpdate`, `FixCheckout`, `SettingsUpdate`, `AttendanceStatus`)
 - Produces:
   - `config: { apiUrl: string; tileUrl: string }`
   - `class ApiError extends Error { status: number; code: ErrorCode | 'UNKNOWN' }`
@@ -525,7 +525,7 @@ git commit -m "set up admin web app with theme and tests"
 
 ```ts
 // @vitest-environment node
-import type { AuthTokens, PublicUser } from '@ve/shared';
+import type { AuthTokens, PublicUser } from '@onplot/shared';
 import { describe, expect, test, vi } from 'vitest';
 import { buildUrl, createApiClient, type FetchLike } from './client';
 import { ApiError, NetworkError } from './errors';
@@ -738,7 +738,7 @@ test('csv export returns the file with the same name the server gives it', async
 
 - [ ] **Step 3: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/api`
+Run: `pnpm --filter @onplot/web test -- src/api`
 Expected: FAIL with `Cannot find module './client'` and `'./endpoints'`.
 
 - [ ] **Step 4: Config and errors**
@@ -755,7 +755,7 @@ export const config = {
 `apps/web/src/api/errors.ts`:
 
 ```ts
-import type { ErrorCode } from '@ve/shared';
+import type { ErrorCode } from '@onplot/shared';
 
 export class ApiError extends Error {
   constructor(
@@ -781,7 +781,7 @@ export class NetworkError extends Error {
 `apps/web/src/api/client.ts`:
 
 ```ts
-import type { AuthTokens, ErrorCode, PublicUser } from '@ve/shared';
+import type { AuthTokens, ErrorCode, PublicUser } from '@onplot/shared';
 import { ApiError, NetworkError } from './errors';
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -946,7 +946,7 @@ import type {
   SiteCreate,
   SiteDto,
   SiteUpdate,
-} from '@ve/shared';
+} from '@onplot/shared';
 import type { ApiClient, Query } from './client';
 
 export interface EmployeeListParams {
@@ -1024,10 +1024,10 @@ export type Api = ReturnType<typeof createApi>;
 
 - [ ] **Step 7: Run the tests**
 
-Run: `pnpm --filter @ve/web test -- src/api`
+Run: `pnpm --filter @onplot/web test -- src/api`
 Expected: PASS: client 11 (1 in `describe`), endpoints 4.
 
-Run: `pnpm lint && pnpm --filter @ve/web typecheck`
+Run: `pnpm lint && pnpm --filter @onplot/web typecheck`
 Expected: clean.
 
 - [ ] **Step 8: Commit**
@@ -1180,7 +1180,7 @@ test('labels for statuses, flags and attempt results', () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/lib`
+Run: `pnpm --filter @onplot/web test -- src/lib`
 Expected: FAIL with `Cannot find module './time'`, `'./errors'` and `'./labels'`.
 
 - [ ] **Step 3: Time, messages, labels, query keys**
@@ -1273,7 +1273,7 @@ export function errorMessage(err: unknown): string {
 `apps/web/src/lib/labels.ts`:
 
 ```ts
-import type { AttendanceStatus } from '@ve/shared';
+import type { AttendanceStatus } from '@onplot/shared';
 
 export const STATUS_LABEL: Record<AttendanceStatus, string> = {
   CHECKED_IN: 'Working',
@@ -1333,7 +1333,7 @@ export const queryKeys = {
 
 - [ ] **Step 4: Run the tests**
 
-Run: `pnpm --filter @ve/web test -- src/lib`
+Run: `pnpm --filter @onplot/web test -- src/lib`
 Expected: PASS: time 6, errors 3, labels 1.
 
 - [ ] **Step 5: Services, providers and settings hook**
@@ -1438,7 +1438,7 @@ export function useCompanyTz(): string {
 
 ```tsx
 import { Badge } from '@mantine/core';
-import type { AttendanceStatus } from '@ve/shared';
+import type { AttendanceStatus } from '@onplot/shared';
 import { STATUS_COLOR, STATUS_LABEL } from '../lib/labels';
 
 export function StatusBadge({ status }: { status: AttendanceStatus }) {
@@ -1509,7 +1509,7 @@ export function PageError({ error, onRetry }: { error: unknown; onRetry: () => v
 `apps/web/src/testing/fakes.ts`:
 
 ```ts
-import type { AdminDayDto, DashboardTodayDto, EmployeeDto, PublicUser, SettingsDto, SiteDto } from '@ve/shared';
+import type { AdminDayDto, DashboardTodayDto, EmployeeDto, PublicUser, SettingsDto, SiteDto } from '@onplot/shared';
 import type { ApiClient } from '../api/client';
 import type { Api } from '../api/endpoints';
 
@@ -1566,7 +1566,7 @@ export function employee(overrides: Partial<EmployeeDto> = {}): EmployeeDto {
     id: 'e1',
     name: 'Ravi Kumar',
     phone: '+919876543210',
-    employeeCode: 'VE-014',
+    employeeCode: 'OP-014',
     siteId: 's1',
     siteName: 'Plot 7',
     isActive: true,
@@ -1590,7 +1590,7 @@ export function adminDay(overrides: Partial<AdminDayDto> = {}): AdminDayDto {
     needsReview: false,
     employeeId: 'e1',
     employeeName: 'Ravi Kumar',
-    employeeCode: 'VE-014',
+    employeeCode: 'OP-014',
     siteName: 'Plot 7',
     checkInLat: 18.5913,
     checkInLng: 73.739,
@@ -1675,7 +1675,7 @@ export function renderWithProviders(ui: ReactElement, { api, client, services, r
 
 - [ ] **Step 8: Lint, typecheck, tests**
 
-Run: `pnpm --filter @ve/web test && pnpm lint && pnpm --filter @ve/web typecheck`
+Run: `pnpm --filter @onplot/web test && pnpm lint && pnpm --filter @onplot/web typecheck`
 Expected: all pass (smoke 1, api 15, lib 10); lint and typecheck clean.
 
 - [ ] **Step 9: Commit**
@@ -1867,7 +1867,7 @@ test('a failed load explains and can be retried', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/App src/pages/Dashboard`
+Run: `pnpm --filter @onplot/web test -- src/App src/pages/Dashboard`
 Expected: FAIL with `Cannot find module './App'` and `'./DashboardPage'`.
 
 - [ ] **Step 3: Auth state and guard**
@@ -1876,7 +1876,7 @@ Expected: FAIL with `Cannot find module './App'` and `'./DashboardPage'`.
 
 ```tsx
 import { useQueryClient } from '@tanstack/react-query';
-import type { PublicUser } from '@ve/shared';
+import type { PublicUser } from '@onplot/shared';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage } from '../lib/errors';
 import { useServices } from '../services';
@@ -2016,7 +2016,7 @@ export function LoginPage() {
         <form onSubmit={submit} noValidate>
           <Stack>
             <div>
-              <Title order={1}>VE HR</Title>
+              <Title order={1}>OnPlot</Title>
               <Text c="dimmed">Admin login</Text>
             </div>
             {state.notice ? <Alert color="ledgerBlue">{state.notice}</Alert> : null}
@@ -2064,7 +2064,7 @@ export function AppLayout() {
         <Group h="100%" justify="space-between" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Menu" />
-            <Title order={3}>VE HR</Title>
+            <Title order={3}>OnPlot</Title>
           </Group>
           <Group gap="sm" wrap="nowrap">
             <Text size="sm" c="dimmed" visibleFrom="xs">
@@ -2280,25 +2280,25 @@ createRoot(document.getElementById('root')!).render(
 
 - [ ] **Step 7: Run the tests**
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: all pass (App 7, Dashboard 4, plus the earlier 26).
 
-Run: `pnpm lint && pnpm --filter @ve/web typecheck && pnpm --filter @ve/web build`
+Run: `pnpm lint && pnpm --filter @onplot/web typecheck && pnpm --filter @onplot/web build`
 Expected: clean.
 
 - [ ] **Step 8: Try it against the real API**
 
 ```bash
 docker compose up -d db
-pnpm --filter @ve/api dev            # terminal 1 (apps/api/.env has WEB_ORIGIN=http://localhost:5173, COOKIE_SECURE=false)
+pnpm --filter @onplot/api dev            # terminal 1 (apps/api/.env has WEB_ORIGIN=http://localhost:5173, COOKIE_SECURE=false)
 cp apps/web/.env.example apps/web/.env
-pnpm --filter @ve/web dev            # terminal 2
+pnpm --filter @onplot/web dev            # terminal 2
 ```
 
 Open http://localhost:5173 and check:
 - You land on the login page. Log in with the seeded admin (README, "Local setup").
 - Today shows numbers.
-- **Reload the page**: you stay logged in (DevTools → Application shows the `ve_rt` cookie, HttpOnly, path `/auth`). Log out, then reload: you get the login page.
+- **Reload the page**: you stay logged in (DevTools → Application shows the `onplot_rt` cookie, HttpOnly, path `/auth`). Log out, then reload: you get the login page.
 
 Record the result in the ledger.
 
@@ -2377,7 +2377,7 @@ test('lists employees with site, code, mobile and status', async () => {
   const { listEmployees } = renderPage();
   const row = (await screen.findByRole('link', { name: 'Ravi Kumar' })).closest('tr')!;
   expect(within(row).getByText('+91 98765 43210')).toBeInTheDocument();
-  expect(within(row).getByText('VE-014')).toBeInTheDocument();
+  expect(within(row).getByText('OP-014')).toBeInTheDocument();
   expect(within(row).getByText('Plot 7')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Ravi Kumar' })).toHaveAttribute('href', '/employees/e1');
   expect(within(screen.getByRole('link', { name: 'Meena Shinde' }).closest('tr')!).getByText('Locked')).toBeInTheDocument();
@@ -2453,12 +2453,12 @@ test('a taken mobile number is explained and the form stays open', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/lib/labels src/pages/employees`
+Run: `pnpm --filter @onplot/web test -- src/lib/labels src/pages/employees`
 Expected: FAIL. `formatPhone` is not exported and `./EmployeesPage` is missing.
 
 - [ ] **Step 3: Labels**
 
-Append to `apps/web/src/lib/labels.ts` (and add `EmployeeDto` to the `@ve/shared` type import):
+Append to `apps/web/src/lib/labels.ts` (and add `EmployeeDto` to the `@onplot/shared` type import):
 
 ```ts
 /** '+919876543210' → '+91 98765 43210'; other numbers unchanged. */
@@ -2520,7 +2520,7 @@ export function PinModal({ opened, name, pin, onClose }: Props) {
 ```tsx
 import { NativeSelect, TextInput } from '@mantine/core';
 import type { UseFormReturnType } from '@mantine/form';
-import { normalizePhone, type EmployeeCreate, type EmployeeDto, type EmployeeUpdate, type SiteDto } from '@ve/shared';
+import { normalizePhone, type EmployeeCreate, type EmployeeDto, type EmployeeUpdate, type SiteDto } from '@onplot/shared';
 import { z } from 'zod';
 
 export interface EmployeeFormValues {
@@ -2580,7 +2580,7 @@ export function EmployeeFields({ form, sites }: { form: UseFormReturnType<Employ
 import { Alert, Button, Group, Modal, Stack } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { CreatedEmployeeDto, SiteDto } from '@ve/shared';
+import type { CreatedEmployeeDto, SiteDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState } from 'react';
 import { PinModal } from '../../components/PinModal';
@@ -2649,7 +2649,7 @@ import { Anchor, Badge, Button, Group, NativeSelect, Stack, TextInput, Title } f
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { EmployeeDto } from '@ve/shared';
+import type { EmployeeDto } from '@onplot/shared';
 import { DataTable } from 'mantine-datatable';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -2783,10 +2783,10 @@ In `App.tsx`, import `EmployeesPage` and add inside the layout route, before the
 
 - [ ] **Step 7: Run the tests**
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: all pass (labels 3, Employees 6, plus the earlier tests).
 
-Run: `pnpm lint && pnpm --filter @ve/web typecheck`
+Run: `pnpm lint && pnpm --filter @onplot/web typecheck`
 Expected: clean.
 
 - [ ] **Step 8: Commit**
@@ -2821,7 +2821,7 @@ git commit -m "add employee list and add employee with pin"
 
 ```tsx
 import { screen, waitFor, within } from '@testing-library/react';
-import type { EmployeeDetailDto } from '@ve/shared';
+import type { EmployeeDetailDto } from '@onplot/shared';
 import { expect, test, vi } from 'vitest';
 import type { Api } from '../../api/endpoints';
 import { NetworkError } from '../../api/errors';
@@ -2908,7 +2908,7 @@ test('editing sends the cleaned-up mobile number', async () => {
   await user.type(phone, '98123 45678');
   await user.click(screen.getByRole('button', { name: 'Save changes' }));
   await waitFor(() =>
-    expect(updateEmployee).toHaveBeenCalledWith('e1', { name: 'Ravi Kumar', phone: '+919812345678', employeeCode: 'VE-014', siteId: 's1' }),
+    expect(updateEmployee).toHaveBeenCalledWith('e1', { name: 'Ravi Kumar', phone: '+919812345678', employeeCode: 'OP-014', siteId: 's1' }),
   );
   expect(await screen.findByText('Saved')).toBeInTheDocument();
 });
@@ -2926,7 +2926,7 @@ test('a failed action says why', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/pages/employees/EmployeeDetail`
+Run: `pnpm --filter @onplot/web test -- src/pages/employees/EmployeeDetail`
 Expected: FAIL with `Cannot find module './EmployeeDetailPage'`.
 
 - [ ] **Step 3: Confirm dialog and edit form**
@@ -2973,7 +2973,7 @@ import { Alert, Button, Group, Stack } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { EmployeeDto, SiteDto } from '@ve/shared';
+import type { EmployeeDto, SiteDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState } from 'react';
 import { errorMessage } from '../../lib/errors';
@@ -3264,10 +3264,10 @@ In `App.tsx`, import `EmployeeDetailPage` and add after the `employees` route:
 
 - [ ] **Step 6: Run the tests**
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: all pass (EmployeeDetail 7, plus the earlier tests).
 
-Run: `pnpm lint && pnpm --filter @ve/web typecheck`
+Run: `pnpm lint && pnpm --filter @onplot/web typecheck`
 Expected: clean.
 
 - [ ] **Step 7: Commit**
@@ -3502,7 +3502,7 @@ test('refused location permission explains what to do', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/pages/sites`
+Run: `pnpm --filter @onplot/web test -- src/pages/sites`
 Expected: FAIL with `Cannot find module './placeSearch'`, `'./SitesPage'` and `'./SiteEditPage'`.
 
 - [ ] **Step 3: Place search and services**
@@ -3675,7 +3675,7 @@ export function SiteMapPicker({ center, radiusM, onMove, recenterKey, height = 4
 import { Anchor, Badge, Button, Group, Stack, Title } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import type { SiteDto } from '@ve/shared';
+import type { SiteDto } from '@onplot/shared';
 import { DataTable } from 'mantine-datatable';
 import { Link, useNavigate } from 'react-router';
 import { PageError } from '../../components/PageState';
@@ -3747,7 +3747,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconArrowLeft, IconCurrentLocation, IconSearch } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { SiteDto } from '@ve/shared';
+import type { SiteDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -4005,15 +4005,15 @@ In `App.tsx`, import `SitesPage` and `SiteEditPage`, and add these after the emp
 
 - [ ] **Step 8: Run the tests**
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: all pass (placeSearch 4, Sites 1, SiteEdit 6, plus the earlier tests).
 
-Run: `pnpm lint && pnpm --filter @ve/web typecheck && pnpm --filter @ve/web build`
+Run: `pnpm lint && pnpm --filter @onplot/web typecheck && pnpm --filter @onplot/web build`
 Expected: clean.
 
 - [ ] **Step 9: Check the map in a browser**
 
-Run the API and `pnpm --filter @ve/web dev` as in Task 4, then go to **Sites → Add site**:
+Run the API and `pnpm --filter @onplot/web dev` as in Task 4, then go to **Sites → Add site**:
 - OSM tiles load, with the "© OpenStreetMap contributors" credit bottom-right.
 - Dragging the pin or clicking the map updates Latitude/Longitude.
 - The slider resizes the orange circle.
@@ -4200,7 +4200,7 @@ test('clicking a name opens that day and keeps the filters', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/pages/attendance`
+Run: `pnpm --filter @onplot/web test -- src/pages/attendance`
 Expected: FAIL with `Cannot find module './attendanceFilters'`, `'./AttendancePage'` and `'../../lib/download'`.
 
 - [ ] **Step 3: Filters and download helper**
@@ -4208,7 +4208,7 @@ Expected: FAIL with `Cannot find module './attendanceFilters'`, `'./AttendancePa
 `apps/web/src/pages/attendance/attendanceFilters.ts`:
 
 ```ts
-import type { AttendanceStatus } from '@ve/shared';
+import type { AttendanceStatus } from '@onplot/shared';
 import type { AttendanceQuery } from '../../api/endpoints';
 
 export interface AttendanceFilters extends AttendanceQuery {
@@ -4275,7 +4275,7 @@ import { Anchor, Button, Checkbox, Group, NativeSelect, Stack, Text, TextInput, 
 import { notifications } from '@mantine/notifications';
 import { IconDownload } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { AdminDayDto } from '@ve/shared';
+import type { AdminDayDto } from '@onplot/shared';
 import { DataTable } from 'mantine-datatable';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -4453,10 +4453,10 @@ In `App.tsx`, import `AttendancePage` and add, after the site routes:
 
 - [ ] **Step 6: Run the tests**
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: all pass (filters 4, Attendance 7, plus the earlier tests).
 
-Run: `pnpm lint && pnpm --filter @ve/web typecheck`
+Run: `pnpm lint && pnpm --filter @onplot/web typecheck`
 Expected: clean.
 
 - [ ] **Step 7: Commit**
@@ -4494,7 +4494,7 @@ The rules the API enforces for a fixed check-out: after check-in, on the same wo
 
 ```tsx
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { AdminDayDetailDto, AdminDayDto, AttendanceEventDto } from '@ve/shared';
+import type { AdminDayDetailDto, AdminDayDto, AttendanceEventDto } from '@onplot/shared';
 import { expect, test, vi } from 'vitest';
 import type { Api } from '../../api/endpoints';
 import { ApiError } from '../../api/errors';
@@ -4613,7 +4613,7 @@ test('a day still in progress cannot be fixed yet', async () => {
 });
 ```
 
-Append to `apps/web/src/pages/attendance/AttendancePage.test.tsx`. Also add `vi.mock('./DayMap', () => ({ DayMap: () => null }));` below the existing `vi.mock`, and add `AdminDayDetailDto` to the imports as a type import from `@ve/shared`:
+Append to `apps/web/src/pages/attendance/AttendancePage.test.tsx`. Also add `vi.mock('./DayMap', () => ({ DayMap: () => null }));` below the existing `vi.mock`, and add `AdminDayDetailDto` to the imports as a type import from `@onplot/shared`:
 
 ```tsx
 test('a day in the URL opens the drawer; closing it keeps the filters', async () => {
@@ -4632,7 +4632,7 @@ test('a day in the URL opens the drawer; closing it keeps the filters', async ()
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/pages/attendance`
+Run: `pnpm --filter @onplot/web test -- src/pages/attendance`
 Expected: FAIL. `./AttendanceDrawer` is missing, and the new page test finds no dialog.
 
 - [ ] **Step 3: Map, fix form and drawer**
@@ -4643,7 +4643,7 @@ Expected: FAIL. `./AttendanceDrawer` is missing, and the new page test finds no 
 import L from 'leaflet';
 import { useEffect } from 'react';
 import { Circle, CircleMarker, MapContainer, Tooltip, useMap } from 'react-leaflet';
-import type { AdminDayDto, SiteSummary } from '@ve/shared';
+import type { AdminDayDto, SiteSummary } from '@onplot/shared';
 import { OsmTiles } from '../../maps/OsmTiles';
 
 /** The drawer animates open; Leaflet must re-measure once it has its final size. */
@@ -4688,7 +4688,7 @@ import { Alert, Button, Group, Paper, Stack, Textarea, TextInput } from '@mantin
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation } from '@tanstack/react-query';
-import type { AdminDayDto } from '@ve/shared';
+import type { AdminDayDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -4953,10 +4953,10 @@ In `AttendancePage.tsx`:
 
 - [ ] **Step 4: Run the tests**
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: all pass (Drawer 6, Attendance 8, plus the earlier tests).
 
-Run: `pnpm lint && pnpm --filter @ve/web typecheck && pnpm --filter @ve/web build`
+Run: `pnpm lint && pnpm --filter @onplot/web typecheck && pnpm --filter @onplot/web build`
 Expected: clean.
 
 - [ ] **Step 5: Check it in a browser**
@@ -4990,7 +4990,7 @@ git commit -m "add attendance day drawer with fix and review"
 - Consumes:
   - from Task 2: `Api.updateSettings`
   - from Task 3: `useCompanySettings`, `queryKeys.settings`, `errorMessage`
-  - from `@ve/shared`: `isValidTimeZone`
+  - from `@onplot/shared`: `isValidTimeZone`
 - Produces: `SettingsPage` on the route `/settings`. Saving updates the cached settings, so every page switches to the new time zone at once.
 
 - [ ] **Step 1: Write the failing tests**
@@ -5062,7 +5062,7 @@ test('a failed save says why and keeps the typed values', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @ve/web test -- src/pages/Settings`
+Run: `pnpm --filter @onplot/web test -- src/pages/Settings`
 Expected: FAIL with `Cannot find module './SettingsPage'`.
 
 - [ ] **Step 3: Settings page**
@@ -5074,7 +5074,7 @@ import { Alert, Button, Group, NativeSelect, NumberInput, Paper, Stack, TextInpu
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { isValidTimeZone, type SettingsDto } from '@ve/shared';
+import { isValidTimeZone, type SettingsDto } from '@onplot/shared';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -5084,7 +5084,7 @@ import { queryKeys } from '../lib/queryKeys';
 import { useCompanySettings } from '../lib/useCompanySettings';
 import { useServices } from '../services';
 
-// Same limits as settingsUpdateSchema in @ve/shared, with messages an admin can act on.
+// Same limits as settingsUpdateSchema in @onplot/shared, with messages an admin can act on.
 const schema = z.object({
   timezone: z.string().refine(isValidTimeZone, 'Pick a time zone'),
   maxAccuracyM: z.number({ error: 'Enter a number' }).int('Use whole metres').min(5, 'At least 5 m').max(500, 'At most 500 m'),
@@ -5195,10 +5195,10 @@ In `App.tsx`, import `SettingsPage` and add, after the attendance route:
 
 - [ ] **Step 5: Run the tests**
 
-Run: `pnpm --filter @ve/web test`
+Run: `pnpm --filter @onplot/web test`
 Expected: all pass (Settings 4, plus the earlier tests).
 
-Run: `pnpm lint && pnpm --filter @ve/web typecheck`
+Run: `pnpm lint && pnpm --filter @onplot/web typecheck`
 Expected: clean.
 
 - [ ] **Step 6: Commit**
@@ -5221,7 +5221,7 @@ git commit -m "add company settings page"
   - the API scripts `src/scripts/migrate.ts` and `src/scripts/seed-admin.ts`, and `src/server.ts` (run with env vars, no `.env` file)
   - the UI labels from Tasks 4–8: `Email`, `Password`, `Log in`, the nav links, `Add site`, `Site name`, `Latitude`, `Longitude`, `Save site`, `Add employee`, `Name`, `Mobile number`, `Site`, `Create employee`, `pin-value`, `Done`, `Export CSV`, `Attendance day`
 - Produces:
-  - `pnpm --filter @ve/web e2e`: it builds a fresh `ve_e2e` database, starts the API on port 3100 and the built web app on 4173, and runs Chromium
+  - `pnpm --filter @onplot/web e2e`: it builds a fresh `onplot_e2e` database, starts the API on port 3100 and the built web app on 4173, and runs Chromium
   - a CI job named `web`
 
 Spec §12's smoke flow is: log in → create site → create employee → view attendance → export CSV. The test also checks two more things:
@@ -5235,8 +5235,8 @@ Map tiles and Nominatim are answered locally, so CI never touches OSM servers.
 Run:
 
 ```bash
-pnpm --filter @ve/web add -D --save-exact @playwright/test@1.63.0 pg@8.23.0 @types/pg@8.23.1 tsx@4.23.15
-pnpm --filter @ve/web exec playwright install chromium
+pnpm --filter @onplot/web add -D --save-exact @playwright/test@1.63.0 pg@8.23.0 @types/pg@8.23.1 tsx@4.23.15
+pnpm --filter @onplot/web exec playwright install chromium
 ```
 
 In `apps/web/package.json` `scripts`, add:
@@ -5259,9 +5259,9 @@ apps/web/test-results/
 ```ts
 export const E2E = {
   /** Superuser connection used only to drop/create the e2e database (docker compose and CI both use ve/ve). */
-  adminDbUrl: process.env.E2E_ADMIN_DB_URL ?? 'postgres://ve:ve@localhost:5433/postgres',
-  dbName: 've_e2e',
-  databaseUrl: process.env.E2E_DATABASE_URL ?? 'postgres://ve:ve@localhost:5433/ve_e2e',
+  adminDbUrl: process.env.E2E_ADMIN_DB_URL ?? 'postgres://onplot:onplot@localhost:5433/postgres',
+  dbName: 'onplot_e2e',
+  databaseUrl: process.env.E2E_DATABASE_URL ?? 'postgres://onplot:onplot@localhost:5433/onplot_e2e',
   apiPort: 3100,
   webPort: 4173,
   adminEmail: 'e2e-admin@example.com',
@@ -5286,7 +5286,7 @@ await admin.query(`CREATE DATABASE ${E2E.dbName}`);
 await admin.end();
 
 const env = { ...process.env, DATABASE_URL: E2E.databaseUrl, ADMIN_PASSWORD: E2E.adminPassword };
-const api = (...args: string[]) => execFileSync('pnpm', ['--filter', '@ve/api', 'exec', 'tsx', ...args], { env, stdio: 'inherit' });
+const api = (...args: string[]) => execFileSync('pnpm', ['--filter', '@onplot/api', 'exec', 'tsx', ...args], { env, stdio: 'inherit' });
 api('src/scripts/migrate.ts');
 api('src/scripts/seed-admin.ts', '--email', E2E.adminEmail, '--name', 'E2E Admin');
 ```
@@ -5306,7 +5306,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: 'pnpm --filter @ve/api exec tsx src/server.ts',
+      command: 'pnpm --filter @onplot/api exec tsx src/server.ts',
       url: `${apiUrl}/health`,
       reuseExistingServer: false,
       timeout: 60_000,
@@ -5414,7 +5414,7 @@ test('log in, add a site and a worker, see their check-in, export CSV', async ({
 
 - [ ] **Step 4: Run it locally**
 
-Run: `docker compose up -d db && pnpm --filter @ve/web e2e`
+Run: `docker compose up -d db && pnpm --filter @onplot/web e2e`
 Expected: `prepare` prints `Migrations applied` and `Created admin e2e-admin@example.com`, then Playwright reports `1 passed`.
 
 If the check-in returns 422 instead of 200, read the response body before changing anything:
@@ -5434,13 +5434,13 @@ Append to `.github/workflows/ci.yml` under `jobs:` (same indentation as `api:`):
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: ve
-          POSTGRES_PASSWORD: ve
-          POSTGRES_DB: ve
+          POSTGRES_USER: onplot
+          POSTGRES_PASSWORD: onplot
+          POSTGRES_DB: onplot
         ports:
           - 5433:5432
         options: >-
-          --health-cmd "pg_isready -U ve"
+          --health-cmd "pg_isready -U onplot"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -5452,9 +5452,9 @@ Append to `.github/workflows/ci.yml` under `jobs:` (same indentation as `api:`):
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ve/web build
-      - run: pnpm --filter @ve/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @ve/web e2e
+      - run: pnpm --filter @onplot/web build
+      - run: pnpm --filter @onplot/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @onplot/web e2e
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -5482,30 +5482,30 @@ Add a section before `## Checks`:
 
 ```bash
 cp apps/web/.env.example apps/web/.env    # VITE_API_URL=http://localhost:3000
-pnpm --filter @ve/web dev                 # http://localhost:5173 (API must be running)
+pnpm --filter @onplot/web dev                 # http://localhost:5173 (API must be running)
 ```
 
-Smoke test (real API + Chromium, uses a throwaway `ve_e2e` database):
+Smoke test (real API + Chromium, uses a throwaway `onplot_e2e` database):
 
 ```bash
 docker compose up -d db
-pnpm --filter @ve/web exec playwright install chromium   # once
-pnpm --filter @ve/web e2e
+pnpm --filter @onplot/web exec playwright install chromium   # once
+pnpm --filter @onplot/web e2e
 ```
 ````
 
 In `## Deployment notes`, add:
 
 ```markdown
-- Web: `VITE_API_URL=https://api.example.com pnpm --filter @ve/web build`, then serve `apps/web/dist` as static files, with every unknown path answered by `index.html`. Set the API's `WEB_ORIGIN` to the dashboard's exact origin.
+- Web: `VITE_API_URL=https://api.example.com pnpm --filter @onplot/web build`, then serve `apps/web/dist` as static files, with every unknown path answered by `index.html`. Set the API's `WEB_ORIGIN` to the dashboard's exact origin.
 ```
 
 - [ ] **Step 7: Final checks**
 
-Run: `pnpm lint && pnpm typecheck && pnpm test > /tmp/vehr-web-all.log 2>&1; echo "exit $?"; tail -15 /tmp/vehr-web-all.log`
+Run: `pnpm lint && pnpm typecheck && pnpm test > /tmp/onplot-web-all.log 2>&1; echo "exit $?"; tail -15 /tmp/onplot-web-all.log`
 Expected: `exit 0`, and the API, shared and web suites all pass.
 
-Run: `pnpm --filter @ve/web e2e`
+Run: `pnpm --filter @onplot/web e2e`
 Expected: `1 passed`.
 
 - [ ] **Step 8: Commit**

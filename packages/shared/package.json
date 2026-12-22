@@ -1,5 +1,5 @@
 {
-  "name": "@ve/shared",
+  "name": "@onplot/shared",
   "version": "0.0.0",
   "private": true,
   "type": "module",

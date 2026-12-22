@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { attendanceListQuerySchema, fixCheckoutSchema, refusedListQuerySchema } from '@ve/shared';
+import { attendanceListQuerySchema, fixCheckoutSchema, refusedListQuerySchema } from '@onplot/shared';
 import { idParamsSchema } from '../../lib/params';
 import { authOf } from '../../plugins/auth';
 import {

@@ -10,7 +10,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: 'pnpm --filter @ve/api exec tsx src/server.ts',
+      command: 'pnpm --filter @onplot/api exec tsx src/server.ts',
       url: `${apiUrl}/health`,
       reuseExistingServer: false,
       timeout: 60_000,

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { AdminDayDetailDto, AdminDayDto, AttendanceEventDto } from '@ve/shared';
+import type { AdminDayDetailDto, AdminDayDto, AttendanceEventDto } from '@onplot/shared';
 import { expect, test, vi } from 'vitest';
 import type { Api } from '../../api/endpoints';
 import { ApiError } from '../../api/errors';

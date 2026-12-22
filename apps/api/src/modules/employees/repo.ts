@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gt, ilike, isNull, or, type SQL } from 'drizzle-orm';
-import type { EmployeeDto, EmployeeListQuery, EmployeeSessionDto } from '@ve/shared';
+import type { EmployeeDto, EmployeeListQuery, EmployeeSessionDto } from '@onplot/shared';
 import type { DbOrTx } from '../../db/client';
 import { sessions, sites, users, type UserRow } from '../../db/schema';
 import { toEmployeeDto } from './dto';

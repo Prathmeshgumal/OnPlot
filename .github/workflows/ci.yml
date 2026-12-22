@@ -10,13 +10,13 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: ve
-          POSTGRES_PASSWORD: ve
-          POSTGRES_DB: ve_test
+          POSTGRES_USER: onplot
+          POSTGRES_PASSWORD: onplot
+          POSTGRES_DB: onplot_test
         ports:
           - 5433:5432
         options: >-
-          --health-cmd "pg_isready -U ve"
+          --health-cmd "pg_isready -U onplot"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -31,7 +31,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm --filter @ve/api build
+      - run: pnpm --filter @onplot/api build
 
   web:
     runs-on: ubuntu-latest
@@ -39,13 +39,13 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: ve
-          POSTGRES_PASSWORD: ve
-          POSTGRES_DB: ve
+          POSTGRES_USER: onplot
+          POSTGRES_PASSWORD: onplot
+          POSTGRES_DB: onplot
         ports:
           - 5433:5432
         options: >-
-          --health-cmd "pg_isready -U ve"
+          --health-cmd "pg_isready -U onplot"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -57,10 +57,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ve/web build
-      - run: pnpm --filter @ve/site build
-      - run: pnpm --filter @ve/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @ve/web e2e
+      - run: pnpm --filter @onplot/web build
+      - run: pnpm --filter @onplot/site build
+      - run: pnpm --filter @onplot/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @onplot/web e2e
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -89,11 +89,11 @@ jobs:
           # The default also asks for 'tools', which the current sdkmanager no longer has.
           packages: platform-tools
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ve/mobile test
+      - run: pnpm --filter @onplot/mobile test
       - name: Release APK
         working-directory: apps/mobile/android
         env:
-          VE_API_URL: https://api.example.invalid
+          ONPLOT_API_URL: https://api.example.invalid
         run: ./gradlew assembleRelease --no-daemon
       - name: APK size (≤ 20 MB per ABI)
         run: apps/mobile/scripts/check-apk-size.sh apps/mobile/android/app/build/outputs/apk/release 20

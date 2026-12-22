@@ -1,4 +1,4 @@
-import { evaluateGeofence, type LatLng } from '@ve/shared';
+import { evaluateGeofence, type LatLng } from '@onplot/shared';
 import type { Fix } from '../native/location';
 
 export type PreviewStatus =

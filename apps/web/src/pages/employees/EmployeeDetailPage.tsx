@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { RefusedAttemptDto } from '@ve/shared';
+import type { RefusedAttemptDto } from '@onplot/shared';
 import { useState } from 'react';
 import { ArrowUpRightIcon } from 'lucide-react';
 import { Link, useParams } from 'react-router';
@@ -111,7 +111,7 @@ export function EmployeeDetailPage() {
         title={e.name}
         badge={<Pill tone={status.tone}>{status.label}</Pill>}
         description={
-          <span className="ve-num">
+          <span className="op-num">
             {formatPhone(e.phone)}
             {e.employeeCode ? ` · ${e.employeeCode}` : ''}
           </span>
@@ -158,8 +158,8 @@ export function EmployeeDetailPage() {
                 rowKey={(s) => s.id}
                 columns={[
                   { key: 'phone', title: 'Phone', render: (s) => s.deviceModel ?? 'Unknown phone' },
-                  { key: 'created', title: 'Logged in', render: (s) => <span className="ve-num text-xs">{formatDateTime(s.createdAt, tz)}</span> },
-                  { key: 'used', title: 'Last used', render: (s) => <span className="ve-num text-xs">{formatDateTime(s.lastUsedAt, tz)}</span> },
+                  { key: 'created', title: 'Logged in', render: (s) => <span className="op-num text-xs">{formatDateTime(s.createdAt, tz)}</span> },
+                  { key: 'used', title: 'Last used', render: (s) => <span className="op-num text-xs">{formatDateTime(s.lastUsedAt, tz)}</span> },
                 ]}
               />
             </div>
@@ -193,9 +193,9 @@ export function EmployeeDetailPage() {
               columns={[
                 { key: 'date', title: 'Date', render: (d) => formatWorkDate(d.workDate) },
                 { key: 'site', title: 'Site', render: (d) => d.siteName },
-                { key: 'in', title: 'In', render: (d) => <span className="ve-num">{formatTime(d.checkInAt, tz)}</span> },
-                { key: 'out', title: 'Out', render: (d) => <span className="ve-num">{d.checkOutAt ? formatTime(d.checkOutAt, tz) : '—'}</span> },
-                { key: 'hours', title: 'Hours', render: (d) => <span className="ve-num">{formatMinutes(d.workedMinutes)}</span> },
+                { key: 'in', title: 'In', render: (d) => <span className="op-num">{formatTime(d.checkInAt, tz)}</span> },
+                { key: 'out', title: 'Out', render: (d) => <span className="op-num">{d.checkOutAt ? formatTime(d.checkOutAt, tz) : '—'}</span> },
+                { key: 'hours', title: 'Hours', render: (d) => <span className="op-num">{formatMinutes(d.workedMinutes)}</span> },
                 {
                   key: 'status',
                   title: 'Status',

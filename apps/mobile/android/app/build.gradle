@@ -78,15 +78,15 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.vehr.app"
+    namespace "com.onplot.app"
     buildFeatures {
         buildConfig = true
     }
     defaultConfig {
-        applicationId "com.vehr.app"
+        applicationId "com.onplot.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        buildConfigField "String", "API_URL", "\"${System.getenv('VE_API_URL') ?: 'http://localhost:3000'}\""
-        buildConfigField "String", "TILE_URL", "\"${System.getenv('VE_TILE_URL') ?: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}\""
+        buildConfigField "String", "API_URL", "\"${System.getenv('ONPLOT_API_URL') ?: 'http://localhost:3000'}\""
+        buildConfigField "String", "TILE_URL", "\"${System.getenv('ONPLOT_TILE_URL') ?: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}\""
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
@@ -99,12 +99,12 @@ android {
             keyPassword 'android'
         }
         release {
-            def ks = System.getenv('VE_KEYSTORE_FILE')
+            def ks = System.getenv('ONPLOT_KEYSTORE_FILE')
             if (ks) {
                 storeFile file(ks)
-                storePassword System.getenv('VE_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('VE_KEY_ALIAS')
-                keyPassword System.getenv('VE_KEY_PASSWORD')
+                storePassword System.getenv('ONPLOT_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ONPLOT_KEY_ALIAS')
+                keyPassword System.getenv('ONPLOT_KEY_PASSWORD')
             }
         }
     }
@@ -113,8 +113,8 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Without VE_KEYSTORE_FILE (CI, local checks) the APK is debug-signed: installable, not for rollout.
-            signingConfig System.getenv('VE_KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
+            // Without ONPLOT_KEYSTORE_FILE (CI, local checks) the APK is debug-signed: installable, not for rollout.
+            signingConfig System.getenv('ONPLOT_KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
@@ -151,8 +151,8 @@ dependencies {
 // Spec §10: release builds talk to the API over HTTPS only.
 gradle.taskGraph.whenReady { graph ->
     def releasing = graph.allTasks.any { it.project == project && it.name ==~ /(assemble|bundle|install)Release/ }
-    def apiUrl = System.getenv('VE_API_URL') ?: ''
+    def apiUrl = System.getenv('ONPLOT_API_URL') ?: ''
     if (releasing && !apiUrl.startsWith('https://')) {
-        throw new GradleException("Release builds need VE_API_URL to start with https:// (got '${apiUrl}')")
+        throw new GradleException("Release builds need ONPLOT_API_URL to start with https:// (got '${apiUrl}')")
     }
 }

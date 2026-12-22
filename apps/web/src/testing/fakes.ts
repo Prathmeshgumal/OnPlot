@@ -1,4 +1,4 @@
-import type { AdminDayDto, DashboardTodayDto, EmployeeDto, PublicUser, RefusedAttemptDto, SettingsDto, SiteDto } from '@ve/shared';
+import type { AdminDayDto, DashboardTodayDto, EmployeeDto, PublicUser, RefusedAttemptDto, SettingsDto, SiteDto } from '@onplot/shared';
 import type { ApiClient } from '../api/client';
 import type { Api } from '../api/endpoints';
 
@@ -55,7 +55,7 @@ export function employee(overrides: Partial<EmployeeDto> = {}): EmployeeDto {
     id: 'e1',
     name: 'Ravi Kumar',
     phone: '+919876543210',
-    employeeCode: 'VE-014',
+    employeeCode: 'OP-014',
     siteId: 's1',
     siteName: 'Plot 7',
     isActive: true,
@@ -79,7 +79,7 @@ export function adminDay(overrides: Partial<AdminDayDto> = {}): AdminDayDto {
     needsReview: false,
     employeeId: 'e1',
     employeeName: 'Ravi Kumar',
-    employeeCode: 'VE-014',
+    employeeCode: 'OP-014',
     siteName: 'Plot 7',
     checkInLat: 18.5913,
     checkInLng: 73.739,

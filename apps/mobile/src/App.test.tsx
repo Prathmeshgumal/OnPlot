@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react-native';
-import type { DashboardTodayDto, MeTodayResponse } from '@ve/shared';
+import type { DashboardTodayDto, MeTodayResponse } from '@onplot/shared';
 import { StorageKeys } from './storageKeys';
 import { fakeState } from './testing/fakeNative';
 import { adminUser, employeeUser } from './testing/render';

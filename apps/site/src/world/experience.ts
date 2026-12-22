@@ -1,13 +1,14 @@
 import { clamp, lerp, Painter, project, unproject, type View } from './iso';
 import { SITES, siteOf, workerById, placeWorker, type SiteKind } from './people';
-import { drawFrame, type Hit } from './renderer';
+import { flightOf, fold, FOLDED } from './flights';
+import { Journey } from './journey';
+import { drawFrame, type Frame, type Hit } from './renderer';
 import {
   arrivalAt,
   clockAt,
   momentAt,
   PHONE_ASPECT,
   phoneCrop,
-  shrinkAt,
   STOPS,
   viewAt,
   VIEWPOINT,
@@ -46,6 +47,8 @@ const MAX_ZOOM = 24;
 const EAST = [-720, 640] as const;
 const SOUTH = [-790, 620] as const;
 const CLICK_SLOP = 6;
+/** Redraws a second while nobody is moving the map. Less work means a cooler laptop and a longer battery. */
+const IDLE_FPS = 30;
 
 /** Runs the map: scrolling flies the camera, dragging takes it over, scrolling again hands it back. */
 export class Experience {
@@ -68,13 +71,22 @@ export class Experience {
   private moment: Moment = { index: 0, travel: 1, hold: 0 };
   private frame = 0;
   private last = 0;
+  private lastScroll = -1;
+  /** Until when to draw as often as the screen can show, in ms. */
+  private busyUntil = 0;
+  private drawn = '';
+  private journey: Journey | undefined;
+  /** Until when the current flight counts as fast, in ms. */
+  private fastUntil = 0;
+  /** When the page was last quiet enough to start preparing the next flight. */
+  private restingSince = 0;
   private started = performance.now();
   private still = matchMedia('(prefers-reduced-motion: reduce)');
   private abort = new AbortController();
   private observer: ResizeObserver;
 
   constructor(private o: Options) {
-    this.p = new Painter(o.canvas.getContext('2d')!);
+    this.p = new Painter(o.canvas.getContext('2d', { alpha: false })!);
     this.observer = new ResizeObserver(() => this.measure());
     this.observer.observe(document.body);
     this.observer.observe(o.canvas);
@@ -96,6 +108,7 @@ export class Experience {
     cancelAnimationFrame(this.frame);
     this.abort.abort();
     this.observer.disconnect();
+    this.journey?.clear();
   }
 
   /** Hand the camera back to the scroll story. */
@@ -171,6 +184,23 @@ export class Experience {
     this.fly = this.bound({ x, y, s: this.limitZoom(s) });
   }
 
+  private ratio = 1;
+
+  /** Uses spare time to paint the flights on either side of this scene. */
+  private prepare(now: number, ms: number) {
+    if (this.still.matches || now < this.fastUntil) {
+      this.restingSince = now;
+      return;
+    }
+    // Let the scene itself settle first
+    if (now - this.restingSince < 120) return;
+    const { index, travel, hold } = this.moment;
+    if (hold >= FOLDED) return;
+    // From the last scene, the flight after it is the zoom onto the owner's phone
+    const sides = travel < 1 ? [index] : [index + 1, index];
+    this.journey?.prepare(sides.filter((i) => i > 0), ms);
+  }
+
   private measure() {
     const { canvas } = this.o;
     const w = canvas.clientWidth;
@@ -183,6 +213,12 @@ export class Experience {
       canvas.height = bh;
     }
     this.p.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.drawn = '';
+    if (!this.journey || w !== this.screen.w || h !== this.screen.h || dpr !== this.ratio) {
+      this.journey?.clear();
+      this.journey = new Journey({ w, h, mobile: w < 860 }, dpr, this.time);
+    }
+    this.ratio = dpr;
     this.screen = { w, h, mobile: w < 860 };
     this.ranges = this.o.sections().map((el) => ({
       start: el.offsetTop,
@@ -311,6 +347,12 @@ export class Experience {
       user.x = lerp(user.x, this.fly.x, k);
       user.y = lerp(user.y, this.fly.y, k);
       user.s = Math.exp(lerp(Math.log(user.s), Math.log(this.fly.s), k));
+      const { x, y, s } = this.fly;
+      // Arrived: settle exactly, so the map can go back to reusing its pictures
+      if (Math.hypot(x - user.x, y - user.y) * s < 0.3 && Math.abs(Math.log(s / user.s)) < 0.0005) {
+        Object.assign(user, this.fly);
+        this.fly = null;
+      }
     } else if (!this.pointers.size && Math.hypot(this.velocity.x, this.velocity.y) > 0.3) {
       // Glide a little after letting go
       this.pan(this.velocity.x * dt * 60, this.velocity.y * dt * 60);
@@ -321,9 +363,17 @@ export class Experience {
 
   private tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick);
+    const scroll = window.scrollY;
+    const gliding = Math.hypot(this.velocity.x, this.velocity.y) > 0.3;
+    if (scroll !== this.lastScroll || this.pointers.size || this.fly || this.releasing || gliding) this.busyUntil = now + 400;
+    this.lastScroll = scroll;
+    // Nobody is moving the map: a steady, lower rate is enough for walking people and slow trains
+    if (now > this.busyUntil && now - this.last < 1000 / IDLE_FPS - 4) {
+      this.prepare(now, 11);
+      return;
+    }
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    const scroll = window.scrollY;
     let m = momentAt(scroll, this.ranges);
     // Reduced motion: cut between stops instead of flying.
     if (this.still.matches && m.travel < 1)
@@ -338,6 +388,7 @@ export class Experience {
     this.steer(dt, scroll);
     const script = viewAt(m, screen);
     const k = this.weight;
+    const before = this.view;
     this.view = this.user
       ? {
           ...script,
@@ -347,6 +398,10 @@ export class Experience {
         }
       : script;
 
+    const zoomed = Math.abs(Math.log(this.view.s / before.s));
+    const slid = Math.hypot(this.view.x - before.x, this.view.y - before.y) * this.view.s;
+    if (zoomed > 0.006 || slid > 10) this.fastUntil = now + 120;
+
     const t = this.time();
     const minutes = clockAt(m) + (t % 3600) / 60;
     const arrival = arrivalAt(m);
@@ -354,25 +409,17 @@ export class Experience {
     const selected = this.picked ?? (settled ? (stop.focus ?? null) : null);
 
     const free = stop.id === 'hero' && this.user !== null && !this.releasing;
-    const shrink = owner ? shrinkAt(m.hold) : 0;
+    const { shrink, flat, crop: visible } = fold(m, screen);
     const joy = owner ? clamp((m.hold - 0.55) / 0.25) : 0;
     const crop = phoneCrop(screen, PHONE_ASPECT);
     const rect = owner ? this.o.phoneScreen() : undefined;
     const scale = rect ? rect.height / crop.height : 1;
 
-    this.hits = drawFrame(this.p, {
-      view: this.view,
-      screen,
-      t,
-      minutes,
-      selected,
-      hovered: this.hovered,
-      arrival,
-      shade: owner ? 1 - m.travel : stop.id === 'hero' ? 1 - k : 1,
-      // On the phone, the app's own name tags take over
-      siteLabels: shrink < 0.2,
-      flat: clamp((shrink - 0.5) / 0.4),
-    });
+    // Once it is a flat street map nothing on it moves, so one drawing is enough
+    const still = flat === 1 ? Object.values(this.view).join() : '';
+    if (!still || still !== this.drawn) this.draw(this.view, { t, minutes, selected, arrival, shade: owner ? 1 - m.travel : stop.id === 'hero' ? 1 - k : 1, shrink, flat, crop: visible });
+    this.drawn = still;
+    this.prepare(now, 5);
     this.shrinkMap(shrink, crop, rect, scale);
     this.o.onFrame({
       moment: m,
@@ -386,6 +433,32 @@ export class Experience {
       free,
     });
   };
+
+  private draw(
+    view: View,
+    f: Pick<Frame, 't' | 'minutes' | 'selected' | 'arrival' | 'shade' | 'flat' | 'crop'> & { shrink: number },
+  ) {
+    const { screen, p } = this;
+    const { crop } = f;
+    p.g.save();
+    if (f.shrink) {
+      p.g.beginPath();
+      p.g.rect(crop.x, crop.y, crop.w, crop.h);
+      p.g.clip();
+    }
+    const route = flightOf(this.moment);
+    const flying = !this.user && !!route && this.last < this.fastUntil && !!this.journey?.show(p, route.leg, route.k, view);
+    this.hits = drawFrame(p, {
+      ...f,
+      view,
+      screen,
+      mode: flying ? 'flight' : 'live',
+      hovered: this.hovered,
+      // On the phone, the app's own name tags take over
+      siteLabels: f.shrink < 0.2,
+    });
+    p.g.restore();
+  }
 
   private anchorOf(id: string | null, t: number) {
     const w = workerById(id);

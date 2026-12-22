@@ -1,4 +1,4 @@
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -12,7 +12,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** Values encrypted with an AES-GCM key that never leaves the AndroidKeyStore. */
 class SecureStore(context: Context) {
-    private val prefs = context.getSharedPreferences("vehr_secure", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("onplot_secure", Context.MODE_PRIVATE)
 
     fun get(name: String): String? {
         val stored = prefs.getString(name, null) ?: return null
@@ -57,7 +57,7 @@ class SecureStore(context: Context) {
 
     private companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        const val ALIAS = "vehr_secure_key"
+        const val ALIAS = "onplot_secure_key"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12
         const val TAG_BITS = 128

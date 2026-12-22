@@ -1,4 +1,4 @@
-import type { AttendanceSubmit } from '@ve/shared';
+import type { AttendanceSubmit } from '@onplot/shared';
 import type { ApiClient } from './client';
 import { createApi } from './endpoints';
 import { ApiError } from './errors';

@@ -16,7 +16,7 @@ import type {
   RefusedAttemptDto,
   SettingsDto,
   SiteDto,
-} from '@ve/shared';
+} from '@onplot/shared';
 import type { ApiClient, Query } from './client';
 import { ApiError } from './errors';
 

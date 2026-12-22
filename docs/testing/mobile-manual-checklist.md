@@ -1,6 +1,6 @@
 # Mobile release checklist
 
-Run on a **release** APK (`assembleRelease` with the real `VE_API_URL`) before handing the app to workers.
+Run on a **release** APK (`assembleRelease` with the real `ONPLOT_API_URL`) before handing the app to workers.
 Record the date, build and result for each device.
 
 ## Devices (spec §10)
@@ -33,10 +33,10 @@ Record the date, build and result for each device.
 - [ ] Outside the site circle → "You are N m away from the site", nothing saved.
 - [ ] Double-tap CHECK IN quickly → one request, one result.
 - [ ] Phone without Google Play Services (or emulator image without it) → location still works (LocationManager fallback).
-- [ ] Low memory: open several heavy apps, return to VE HR → no crash; state restored or login shown.
+- [ ] Low memory: open several heavy apps, return to OnPlot → no crash; state restored or login shown.
 - [ ] Evening reminder: after check-in, the reminder arrives at the company reminder time if not checked out; checking out cancels it.
 
 ## Known gaps (Phase 1)
 
 - The check-out reminder is not re-scheduled after a phone reboot; it comes back the next time the app opens.
-- Release APKs are signed with the debug key unless the `VE_KEYSTORE_*` variables are set.
+- Release APKs are signed with the debug key unless the `ONPLOT_KEYSTORE_*` variables are set.

@@ -1,4 +1,4 @@
-package com.vehr.app.device
+package com.onplot.app.device
 
 import android.content.Intent
 import android.location.Location
@@ -9,11 +9,11 @@ import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.WritableMap
-import com.vehr.app.BuildConfig
-import com.vehr.app.specs.NativeVeDeviceSpec
+import com.onplot.app.BuildConfig
+import com.onplot.app.specs.NativeOnPlotDeviceSpec
 import java.util.UUID
 
-class VeDeviceModule(private val reactContext: ReactApplicationContext) : NativeVeDeviceSpec(reactContext) {
+class OnPlotDeviceModule(private val reactContext: ReactApplicationContext) : NativeOnPlotDeviceSpec(reactContext) {
     private val prefs by lazy { PlainPrefs(reactContext) }
     private val secure by lazy { SecureStore(reactContext) }
     private val locator by lazy { Locator(reactContext) }
@@ -129,7 +129,7 @@ class VeDeviceModule(private val reactContext: ReactApplicationContext) : Native
     }
 
     companion object {
-        const val NAME = "NativeVeDevice"
+        const val NAME = "NativeOnPlotDevice"
         private const val INSTALL_ID = "__install_id"
     }
 }

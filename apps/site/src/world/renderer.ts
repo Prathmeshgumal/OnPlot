@@ -1,9 +1,10 @@
 import { drawBuilding } from './architecture';
-import { drawGround, drawPlots, drawShadows, drawStreetTree, TREES, type Palette } from './city';
+import { drawLand, drawPlots, drawRipples, drawShadows, drawStreets, riverInView, drawStreetTree, TREES, type Palette } from './city';
 import { drawFigure } from './figure';
+import { Bridges, Floor, type Area, type Paint } from './floor';
 import { drawHighStreet, drawHighStreetGround } from './highstreet';
 import { clamp, lerp, mix, Painter, rgba, type View } from './iso';
-import { drawMetro } from './metro';
+import { drawMetro, isUnderMetro } from './metro';
 import {
   isWorking,
   placeWorker,
@@ -13,13 +14,20 @@ import {
   workingCount,
   type SiteKind,
 } from './people';
-import { BUILDINGS } from './pune';
-import { drawSite, drawSiteGround } from './sites';
+import { BUILDINGS, isHidden } from './pune';
+import { drawSite, drawSiteGround, drawSiteRing } from './sites';
 import { ARRIVAL, type arrivalAt, type Screen } from './timeline';
 import { Sprites } from './sprites';
 import { drawTraffic } from './traffic';
 
 const sprites = new Sprites();
+const floor = new Floor();
+/** For the pictures of coming flights, which have a zoom and light of their own. */
+const pictureSprites = new Sprites();
+let lastCamera = '';
+const bridges = new Bridges();
+
+let river = { key: '', seen: false };
 
 const FONT = '"Public Sans", system-ui, sans-serif';
 const OUTSIDE = '#d92d20';
@@ -74,11 +82,33 @@ export interface Frame {
   siteLabels: boolean;
   /** 0 is the 3D city, 1 is the flat street map in the app. */
   flat: number;
+  /** The part of the screen that shows, once the map shrinks onto the phone. */
+  crop: Area;
+  /**
+   * live: everything, as it is now. picture: only what stands still, for showing later in a flight.
+   * flight: only what moves, on top of such a picture.
+   */
+  mode: 'live' | 'picture' | 'flight';
 }
 
 export type Hit =
   | { kind: 'worker'; id: string; x: number; y: number; r: number }
   | { kind: 'site'; id: SiteKind; x: number; y: number; w: number; h: number };
+
+/** Tells whether a thing at a place, reaching so many metres down and up from it, shows in an area. */
+function seen(p: Painter, crop: Area) {
+  return (x: number, y: number, below: number, above: number) => {
+    const { s } = p.v;
+    p.at(0, 0);
+    const [px, py] = p.p(x, y);
+    return (
+      px > crop.x - below * 1.3 * s &&
+      px < crop.x + crop.w + below * 1.3 * s &&
+      py > crop.y - below * s &&
+      py < crop.y + crop.h + above * s
+    );
+  };
+}
 
 /** Draws one frame and returns what can be clicked, front-most last. */
 export function drawFrame(p: Painter, f: Frame): Hit[] {
@@ -98,25 +128,88 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
   };
   const light = mix(sky.left, '#ffd58a', clamp(0.55 + sky.dusk));
   const hits: Hit[] = [];
-  const labels: (() => void)[] = [];
   const queue: { depth: number; draw: () => void }[] = [];
-
+  const labels: (() => void)[] = [];
   p.v = view;
   p.at(0, 0);
-  g.fillStyle = paint.ground;
-  g.fillRect(0, 0, w, h);
   g.lineJoin = 'round';
-  const visible = (x: number, y: number, below: number, above: number) => {
-    p.at(0, 0);
-    const [px, py] = p.p(x, y);
-    return px > -below * 1.3 * s && px < w + below * 1.3 * s && py > -below * s && py < h + above * s;
-  };
+  const { crop } = f;
+  const live = f.mode === 'live';
+  const visible = seen(p, crop);
+  const shown = SITES.filter((site) => visible(site.x, site.y, 70, 90));
+  const light0 = `${paint.ground} ${paint.road} ${paint.roof} ${paint.left} ${light} ${sky.dusk} ${flat}`;
+  const camera = `${view.x} ${view.y} ${s} ${view.ax} ${view.ay} ${g.canvas.width} ${g.canvas.height} ${crop.x} ${crop.y}`;
+  if (live && river.key !== camera) river = { key: camera, seen: riverInView(p, w, h) };
+  const ripples = !flat && (f.mode === 'picture' || river.seen);
 
-  drawGround(p, paint, flat, t);
+  const paintLand = (q: Painter, area: Area) => {
+    q.g.fillStyle = paint.ground;
+    q.g.fillRect(area.x, area.y, area.w, area.h);
+    drawLand(q, paint);
+  };
+  /** The land is left out when the river needs its ripples drawn between it and the bridges. */
+  const paintGround =
+    (withLand: boolean): Paint =>
+    (q, from, area) => {
+      q.v = from;
+      q.at(0, 0);
+      q.g.lineJoin = 'round';
+      if (withLand) paintLand(q, area);
+      const reaches = (x: number, y: number, reach: number) => {
+        q.at(0, 0);
+        const [px, py] = q.p(x, y);
+        const [a, b] = [reach * 1.3 * from.s, reach * from.s];
+        return px > area.x - a && px < area.x + area.w + a && py > area.y - b && py < area.y + area.h + b;
+      };
+      drawStreets(q, paint, flat, reaches);
+      drawPlots(q, mix(paint.ground, paint.road, 0.42), 1 - flat, reaches);
+      drawShadows(q, 0.2 * (1 - flat), reaches);
+      if (!flat) drawHighStreetGround(q, paint);
+      for (const site of SITES) {
+        if (!reaches(site.x, site.y, 90)) continue;
+        q.at(site.x, site.y);
+        if (flat < 1) {
+          q.g.globalAlpha = 1 - flat;
+          drawSiteGround(q, site.r, sky.dusk);
+        }
+        if (flat > 0) {
+          q.g.globalAlpha = flat;
+          q.disk(0, 0, site.r);
+          q.g.fillStyle = rgba(BOUNDARY, 0.14);
+          q.g.fill();
+          q.g.strokeStyle = BOUNDARY;
+          q.g.lineWidth = 3;
+          q.g.stroke();
+        }
+        q.g.globalAlpha = 1;
+      }
+      q.at(0, 0);
+    };
   const near = BUILDINGS.filter((b) => visible(b.x, b.y, 34, 34 + b.h));
-  drawPlots(p, mix(paint.ground, paint.road, 0.42), 1 - flat, (x, y, reach) => visible(x, y, reach, reach));
-  drawShadows(p, 0.2 * (1 - flat), (x, y, reach) => visible(x, y, reach, reach));
-  if (!flat) drawHighStreetGround(p, paint);
+
+  if (f.mode === 'picture') {
+    paintGround(true)(p, view, crop);
+    if (ripples) drawRipples(p, t);
+  } else if (f.mode === 'flight') {
+    // The picture already shows the ground
+  } else if (flat) paintGround(true)(p, view, crop);
+  else if (ripples && camera === lastCamera) {
+    paintLand(p, { x: 0, y: 0, w, h });
+    drawRipples(p, t);
+    bridges.draw(p, `${camera} ${light0}`, () => paintGround(false)(p, view, { x: 0, y: 0, w, h }));
+  } else {
+    floor.draw(p, view, w, h, `${camera} ${light0}`, paintGround(true));
+    if (ripples) drawRipples(p, t);
+  }
+  p.v = view;
+  const still = f.mode !== 'flight';
+  if (flat < 1 && still)
+    for (const site of shown) {
+      p.at(site.x, site.y);
+      g.globalAlpha = 1 - flat;
+      drawSiteRing(p, site.r, t);
+      g.globalAlpha = 1;
+    }
 
   const place = (x: number, y: number, draw: () => void, reach = 12) => {
     if (visible(x, y, reach, reach))
@@ -128,44 +221,33 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
         },
       });
   };
-  sprites.frame(`${s} ${paint.roof} ${paint.left} ${light} ${sky.dusk} ${flat}`);
+  const pictures = f.mode === 'picture' ? pictureSprites : sprites;
+  if (still) pictures.frame(s, `${light0} ${g.getTransform().a}`, f.mode === 'picture');
   const look = { c: paint, lit: light, tint: 0.4 + sky.dusk * 0.2 };
-  for (const b of near)
+  if (still) for (const b of near)
     queue.push({
       depth: b.x + b.y,
       draw: () => {
         p.at(0, 0);
         const paintIt = () => drawBuilding(p, b, look, flat);
         if (flat) paintIt();
-        else sprites.draw(p, b, paintIt);
+        else pictures.draw(p, b, paintIt);
       },
     });
   if (!flat) {
-    if (s > 0.55) for (const tree of TREES) place(tree.x, tree.y, () => drawStreetTree(p, tree, paint), 9);
-    drawHighStreet(p, place, t, paint);
-    drawMetro(p, sprites, place, t, paint, sky.dusk, light);
-    if (s > 0.55) drawTraffic(p, place, t, paint, light, (x, y) => visible(x, y, 12, 12));
+    if (still) {
+      if (s > 0.55) for (const tree of TREES) place(tree.x, tree.y, () => drawStreetTree(p, pictures, tree, paint), 9);
+      drawHighStreet(p, pictures, place, t, paint);
+      drawMetro(p, pictures, place, t, paint, sky.dusk, light, live ? 'all' : 'still');
+      if (live && s > 0.55) drawTraffic(p, place, t, paint, light, (x, y) => visible(x, y, 12, 12));
+    } else {
+      // Drawn over a finished picture, so leave out whatever is behind a building
+      drawMetro(p, pictures, (x, y, draw, reach) => !isHidden(x, y, 11) && place(x, y, draw, reach), t, paint, sky.dusk, light, 'moving');
+      if (s > 0.55) drawTraffic(p, place, t, paint, light, (x, y) => visible(x, y, 12, 12) && !isUnderMetro(x, y) && !isHidden(x, y));
+    }
   }
 
-  const shown = SITES.filter((site) => visible(site.x, site.y, 70, 90));
-  for (const site of shown) {
-    p.at(site.x, site.y);
-    if (flat < 1) {
-      g.globalAlpha = 1 - flat;
-      drawSiteGround(p, site.r, t, sky.dusk);
-    }
-    if (flat > 0) {
-      g.globalAlpha = flat;
-      p.disk(0, 0, site.r);
-      g.fillStyle = rgba(BOUNDARY, 0.14);
-      g.fill();
-      g.strokeStyle = BOUNDARY;
-      g.lineWidth = 3;
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-  }
-  const solid = flat < 1 ? shown : [];
+  const solid = flat < 1 && still ? shown : [];
   for (const site of solid) {
     drawSite(
       site.id,
@@ -222,10 +304,10 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
         }
         drawFigure(g, px, py, u, { job: place.job, face: place.face, t: t + worker.in * 0.77, hat: worker.hat, vest: worker.vest, skin: worker.skin });
         g.globalAlpha = 1;
-        hits.push({ kind: 'worker', id: worker.id, x: px, y: py - u * 4.5, r: Math.max(16, u * 5.2) });
+        if (live) hits.push({ kind: 'worker', id: worker.id, x: px, y: py - u * 4.5, r: Math.max(16, u * 5.2) });
       },
     });
-    if (f.hovered === worker.id && f.selected !== worker.id)
+    if (live && f.hovered === worker.id && f.selected !== worker.id)
       labels.push(() => {
         p.at(site.x, site.y);
         const [px, py] = p.p(place.x, place.y, place.z);
@@ -235,6 +317,10 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
 
   queue.sort((a, b) => a.depth - b.depth);
   for (const q of queue) q.draw();
+  if (f.mode === 'picture') return hits;
+  lastCamera = camera;
+  p.v = view;
+  p.at(0, 0);
 
   if (f.shade > 0) {
     const fill = screen.mobile
@@ -244,7 +330,9 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
     fill.addColorStop(0.5, rgba(sky.ground, 0.78 * f.shade));
     fill.addColorStop(1, rgba(sky.ground, 0));
     g.fillStyle = fill;
-    g.fillRect(0, 0, w, h);
+    // Only where it can be seen
+    if (screen.mobile) g.fillRect(0, h * 0.42, w, h * 0.58);
+    else g.fillRect(0, 0, w * 0.6, h);
   }
 
   if (f.siteLabels && s * 100 < Math.min(w, h) * 0.75) {
