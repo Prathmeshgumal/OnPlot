@@ -1,4 +1,5 @@
 import { OwnerToday } from './AppScreens';
+import { Skyline } from './Skyline';
 
 const BOX = '0 0 1000 760';
 
@@ -8,10 +9,9 @@ export function OwnerBack() {
     <div className="owner owner-back" aria-hidden="true">
       <svg viewBox={BOX} className="owner-art">
         <circle cx="430" cy="400" r="330" fill="#ffd591" />
-        <g fill="#eb9f4c">
-          <path d="M60 640V500h70v-60h80v90h60v110zM700 640V470h60v-70h90v110h70v130z" />
-          <path d="M170 440V250M130 268h230M170 250l130 18M170 250l-40 18" stroke="#eb9f4c" strokeWidth="7" fill="none" />
-        </g>
+      </svg>
+      <Skyline />
+      <svg viewBox={BOX} className="owner-art">
         <g className="owner-body">
           <g className="owner-fist">
             <path d="M150 760C120 660 110 590 120 500" stroke="#2f6f8f" strokeWidth="78" strokeLinecap="round" fill="none" />

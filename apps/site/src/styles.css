@@ -36,6 +36,10 @@ main :is(a, button) { pointer-events: auto; }
 .nav a { pointer-events: auto; justify-self: end; padding: 8px 0; text-underline-offset: 4px; }
 .nav a:hover { text-decoration-thickness: 2px; }
 .nav .logo { justify-self: start; display: flex; align-items: center; gap: 10px; font: 750 20px var(--display); text-decoration: none; }
+.nav .code { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 17px 0 12px; border-radius: 22px; background: #ff6a1f; color: var(--ink); text-decoration: none; }
+.nav .code:hover { background: #ff8547; }
+[data-owner] .nav .code { background: #123c40; color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); }
+[data-owner] .nav .code:hover { background: #1d5558; }
 .clock { font: 700 20px var(--display); font-variant-numeric: tabular-nums; }
 [data-owner] .nav { background: none; color: var(--ink); }
 [data-owner] .clock { visibility: hidden; }
@@ -204,7 +208,9 @@ h2 { font-size: clamp(32px, 3.4vw, 50px); }
 .sheet td:last-child { font-weight: 700; text-align: right; }
 
 /* The owner */
-.finale .words { color: var(--ink); bottom: auto; top: 50%; transform: translateY(-50%); width: min(440px, 32vw); opacity: calc((var(--shrink) - 0.7) * 4); }
+.finale .words { color: var(--ink); bottom: auto; top: 50%; transform: translateY(-50%); width: min(540px, 32vw); opacity: calc((var(--shrink) - 0.7) * 4); }
+.finale h2 { font-size: min(84px, 4.8vw, 10vh); }
+.finale .words p { max-width: 440px; }
 .finale .button { background: var(--ink); color: #fff; }
 .finale .button:hover { background: #3a3a40; }
 .finale .button.quiet { background: rgba(255, 255, 255, 0.4); color: var(--ink); }
@@ -212,6 +218,19 @@ h2 { font-size: clamp(32px, 3.4vw, 50px); }
 .site:not([data-owner]) .finale .words { visibility: hidden; }
 .owner-art { position: absolute; right: 0; bottom: 0; width: min(65vw, 122vh); aspect-ratio: 1000 / 760; overflow: visible; }
 .owner-art > svg { position: absolute; inset: 0; overflow: visible; }
+.owner-crane { position: absolute; left: 44vw; bottom: 0; height: calc(100% - 64px); aspect-ratio: 1; }
+/* On narrow windows the cable would cross the words */
+@media (max-width: 1199px) { .owner-crane { left: 53vw; } }
+.owner-clouds svg { position: absolute; left: 0; top: 76px; height: min(10vh, 110px); transform: translateX(6vw); }
+.owner-clouds svg:nth-child(2) { top: calc(76px + 4vh); height: min(7vh, 80px); transform: translateX(26vw); }
+.owner-clouds svg:nth-child(3) { top: 70px; height: min(8vh, 90px); transform: translateX(80vw); }
+/* The crane carries a beam over, sets it on the tower and goes back for the next. One clock, so the parts stay together. */
+.owner-crane > * { position: absolute; }
+.owner-crane > svg:not(.truck) { inset: 0; overflow: visible; }
+.truck, .owner-clouds svg { will-change: transform; }
+.truck:not([data-loaded]) .cargo { display: none; }
+.riggers > g { display: none; }
+[data-doing='hook'] > .when-hook, [data-doing='signal'] > .when-signal, [data-doing='stand'] > .when-stand { display: inline; }
 .owner-app { position: absolute; left: 61.8%; top: 7.63%; width: 33%; height: 86.85%; border-radius: 10% / 5%; overflow: hidden; }
 .owner-brows { transform: translateY(calc(var(--joy) * -13px)); }
 .owner-eyes { transform: translate(calc(3px - var(--joy) * 1px), 2px); }
@@ -261,6 +280,8 @@ h2 { font-size: clamp(32px, 3.4vw, 50px); }
   .fix > p { display: none; }
   .sheet :is(th, td) { padding: 6px 8px; font-size: 13px; }
   .sheet table { width: 100%; }
+  .owner-crane, .owner-clouds { display: none; }
+  .finale h2 { font-size: clamp(28px, 7.8vw, 42px); }
   .owner-art { width: 118vw; right: -1.5vw; bottom: auto; top: 9svh; }
   .owner-back::after { content: ''; position: absolute; inset: calc(9svh + 89.6vw) 0 0; background: #ffd591; }
   .finale .words { top: auto; bottom: 26px; width: auto; transform: none; }
@@ -275,4 +296,8 @@ h2 { font-size: clamp(32px, 3.4vw, 50px); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
+}
+@media (max-width: 359px) {
+  .nav .code { width: 44px; padding: 0; justify-content: center; }
+  .nav .code span { position: absolute; opacity: 0; }
 }

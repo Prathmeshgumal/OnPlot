@@ -8,6 +8,7 @@ import { loginErrorKey, lostReasonKey } from '../../auth/loginErrors';
 import type { AuthStackParamList } from '../../navigation/types';
 import { colors, fonts, radius, TOUCH_MIN } from '../../theme/tokens';
 import { Button } from '../../ui/Button';
+import { Logo } from '../../ui/Logo';
 import { Screen } from '../../ui/Screen';
 import { Text } from '../../ui/Text';
 
@@ -59,20 +60,7 @@ export function WorkerLoginScreen({ navigation }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              backgroundColor: colors.dark,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text color={colors.onDark} style={{ fontFamily: fonts.heading, fontSize: 16 }}>
-              OP
-            </Text>
-          </View>
+          <Logo size={40} />
           <Text variant="h2" style={{ fontSize: 22 }}>
             {t('app.name')}
           </Text>

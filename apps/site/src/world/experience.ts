@@ -48,7 +48,9 @@ const EAST = [-720, 640] as const;
 const SOUTH = [-790, 620] as const;
 const CLICK_SLOP = 6;
 /** Redraws a second while nobody is moving the map. Less work means a cooler laptop and a longer battery. */
-const IDLE_FPS = 30;
+const IDLE_FPS = 24;
+/** Milliseconds between looks once the finished map lies still on the phone. Scrolling wakes it at once. */
+const RESTING = 400;
 
 /** Runs the map: scrolling flies the camera, dragging takes it over, scrolling again hands it back. */
 export class Experience {
@@ -70,6 +72,8 @@ export class Experience {
   private hovered: string | null = null;
   private moment: Moment = { index: 0, travel: 1, hold: 0 };
   private frame = 0;
+  /** Set while asleep until the next drawing. */
+  private timer = 0;
   private last = 0;
   private lastScroll = -1;
   /** Until when to draw as often as the screen can show, in ms. */
@@ -93,6 +97,8 @@ export class Experience {
     this.measure();
     const on = { signal: this.abort.signal };
     const c = o.canvas;
+    window.addEventListener('scroll', this.wake, { ...on, passive: true });
+    c.addEventListener('pointerdown', this.wake, on);
     c.addEventListener('pointerdown', this.down, on);
     c.addEventListener('pointermove', this.move, on);
     c.addEventListener('pointerup', this.up, on);
@@ -105,6 +111,7 @@ export class Experience {
   }
 
   destroy() {
+    clearTimeout(this.timer);
     cancelAnimationFrame(this.frame);
     this.abort.abort();
     this.observer.disconnect();
@@ -214,6 +221,7 @@ export class Experience {
     }
     this.p.g.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawn = '';
+    this.wake();
     if (!this.journey || w !== this.screen.w || h !== this.screen.h || dpr !== this.ratio) {
       this.journey?.clear();
       this.journey = new Journey({ w, h, mobile: w < 860 }, dpr, this.time);
@@ -362,17 +370,24 @@ export class Experience {
     }
   }
 
-  private tick = (now: number) => {
+  private wake = () => {
+    if (!this.timer) return;
+    clearTimeout(this.timer);
+    this.timer = 0;
     this.frame = requestAnimationFrame(this.tick);
+  };
+
+  /** Sleeps between drawings while nobody is moving the map, so the computer can rest too. */
+  private next(now: number) {
+    if (now <= this.busyUntil) this.frame = requestAnimationFrame(this.tick);
+    else this.timer = window.setTimeout(this.wake, this.drawn ? RESTING : 1000 / IDLE_FPS - 6);
+  }
+
+  private tick = (now: number) => {
     const scroll = window.scrollY;
     const gliding = Math.hypot(this.velocity.x, this.velocity.y) > 0.3;
     if (scroll !== this.lastScroll || this.pointers.size || this.fly || this.releasing || gliding) this.busyUntil = now + 400;
     this.lastScroll = scroll;
-    // Nobody is moving the map: a steady, lower rate is enough for walking people and slow trains
-    if (now > this.busyUntil && now - this.last < 1000 / IDLE_FPS - 4) {
-      this.prepare(now, 11);
-      return;
-    }
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     let m = momentAt(scroll, this.ranges);
@@ -420,7 +435,7 @@ export class Experience {
     const still = flat === 1 ? Object.values(this.view).join() : '';
     if (!still || still !== this.drawn) this.draw(this.view, { t, minutes, selected, arrival, shade: owner ? 1 - m.travel : stop.id === 'hero' ? 1 - k : 1, shrink, flat, crop: visible });
     this.drawn = still;
-    this.prepare(now, 5);
+    this.prepare(now, now > this.busyUntil ? 11 : 5);
     this.shrinkMap(shrink, crop, rect, scale);
     this.o.onFrame({
       moment: m,
@@ -433,6 +448,7 @@ export class Experience {
       dragging: this.pointers.size > 0 && this.moved >= CLICK_SLOP,
       free,
     });
+    this.next(now);
   };
 
   private draw(
