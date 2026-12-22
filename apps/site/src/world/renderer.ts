@@ -1,6 +1,9 @@
-import { CARS, BLOCKS, carAt, drawBlock, drawCar, drawRoads, type Palette } from './city';
+import { drawBuilding } from './architecture';
+import { drawGround, drawPlots, drawShadows, drawStreetTree, TREES, type Palette } from './city';
 import { drawFigure } from './figure';
+import { drawHighStreet, drawHighStreetGround } from './highstreet';
 import { clamp, lerp, mix, Painter, rgba, type View } from './iso';
+import { drawMetro } from './metro';
 import {
   isWorking,
   placeWorker,
@@ -10,8 +13,13 @@ import {
   workingCount,
   type SiteKind,
 } from './people';
+import { BUILDINGS } from './pune';
 import { drawSite, drawSiteGround } from './sites';
 import { ARRIVAL, type arrivalAt, type Screen } from './timeline';
+import { Sprites } from './sprites';
+import { drawTraffic } from './traffic';
+
+const sprites = new Sprites();
 
 const FONT = '"Public Sans", system-ui, sans-serif';
 const OUTSIDE = '#d92d20';
@@ -19,9 +27,9 @@ const INSIDE = '#3ee08a';
 const REMINDER = 19 * 60;
 const REVIEW = '#ffc23d';
 
-type Sky = Omit<Palette, 'park'> & { dusk: number };
+type Sky = Omit<Palette, 'park' | 'water'> & { dusk: number };
 /** The street map the app shows. */
-const PAPER: Palette = { ground: '#f2efe9', road: '#ffffff', roof: '#d9d0c9', left: '#d9d0c9', right: '#d9d0c9', park: '#cdebb0' };
+const PAPER: Palette = { ground: '#f2efe9', road: '#ffffff', roof: '#d9d0c9', left: '#d9d0c9', right: '#d9d0c9', park: '#cdebb0', water: '#aad3df' };
 const BOUNDARY = '#e0500f';
 const KEYS: [hour: number, sky: Sky][] = [
   [0, { ground: '#111a38', road: '#2b3a68', roof: '#31406f', left: '#202b53', right: '#192345', dusk: 1 }],
@@ -35,7 +43,8 @@ const KEYS: [hour: number, sky: Sky][] = [
 ];
 
 export function skyAt(minutes: number): Sky {
-  const h = timeOfDay(minutes) / 60;
+  // Whole minutes are fine enough to look smooth, and let the colours be reused between frames
+  const h = Math.floor(timeOfDay(minutes)) / 60;
   let i = 1;
   while (i < KEYS.length - 1 && KEYS[i]![0] < h) i++;
   const [h0, a] = KEYS[i - 1]!;
@@ -84,7 +93,8 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
     roof: mix(sky.roof, PAPER.roof, flat),
     left: mix(sky.left, PAPER.left, flat),
     right: mix(sky.right, PAPER.right, flat),
-    park: mix(sky.left, PAPER.park, flat),
+    park: mix(mix(sky.left, '#4c8a5c', 0.34), PAPER.park, flat),
+    water: mix(mix(sky.road, '#3f8fb5', 0.5), PAPER.water, flat),
   };
   const light = mix(sky.left, '#ffd58a', clamp(0.55 + sky.dusk));
   const hits: Hit[] = [];
@@ -96,34 +106,45 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
   g.fillStyle = paint.ground;
   g.fillRect(0, 0, w, h);
   g.lineJoin = 'round';
-  drawRoads(p, paint.road, flat);
-
   const visible = (x: number, y: number, below: number, above: number) => {
     p.at(0, 0);
     const [px, py] = p.p(x, y);
     return px > -below * 1.3 * s && px < w + below * 1.3 * s && py > -below * s && py < h + above * s;
   };
 
-  for (const b of BLOCKS)
-    if (visible(b.x, b.y, 22, 40))
-      queue.push({
-        depth: b.x + b.y,
-        draw: () => {
-          p.at(b.x, b.y);
-          drawBlock(p, b, paint, light, flat);
-        },
-      });
+  drawGround(p, paint, flat, t);
+  const near = BUILDINGS.filter((b) => visible(b.x, b.y, 34, 34 + b.h));
+  drawPlots(p, mix(paint.ground, paint.road, 0.42), 1 - flat, (x, y, reach) => visible(x, y, reach, reach));
+  drawShadows(p, 0.2 * (1 - flat), (x, y, reach) => visible(x, y, reach, reach));
+  if (!flat) drawHighStreetGround(p, paint);
 
-  for (const car of CARS) {
-    const { x, y, hidden } = carAt(car, t);
-    if (!flat && !hidden && visible(x, y, 6, 6))
+  const place = (x: number, y: number, draw: () => void, reach = 12) => {
+    if (visible(x, y, reach, reach))
       queue.push({
         depth: x + y,
         draw: () => {
-          p.at(x, y);
-          drawCar(p, car);
+          p.at(0, 0);
+          draw();
         },
       });
+  };
+  sprites.frame(`${s} ${paint.roof} ${paint.left} ${light} ${sky.dusk} ${flat}`);
+  const look = { c: paint, lit: light, tint: 0.4 + sky.dusk * 0.2 };
+  for (const b of near)
+    queue.push({
+      depth: b.x + b.y,
+      draw: () => {
+        p.at(0, 0);
+        const paintIt = () => drawBuilding(p, b, look, flat);
+        if (flat) paintIt();
+        else sprites.draw(p, b, paintIt);
+      },
+    });
+  if (!flat) {
+    if (s > 0.55) for (const tree of TREES) place(tree.x, tree.y, () => drawStreetTree(p, tree, paint), 9);
+    drawHighStreet(p, place, t, paint);
+    drawMetro(p, sprites, place, t, paint, sky.dusk, light);
+    if (s > 0.55) drawTraffic(p, place, t, paint, light, (x, y) => visible(x, y, 12, 12));
   }
 
   const shown = SITES.filter((site) => visible(site.x, site.y, 70, 90));
@@ -226,15 +247,18 @@ export function drawFrame(p: Painter, f: Frame): Hit[] {
     g.fillRect(0, 0, w, h);
   }
 
-  if (f.siteLabels && s * 100 < Math.min(w, h) * 0.75)
+  if (f.siteLabels && s * 100 < Math.min(w, h) * 0.75) {
     for (const site of shown) {
       p.at(site.x, site.y);
       const tall = { tower: 62, pour: 36, scaffold: 60, dig: 26, houses: 24 }[site.id];
       const [px, py] = p.p(0, 0, tall);
+      // Keep clear of the words: low on a phone, on the left of a bigger screen
+      if (f.shade > 0.3 && (screen.mobile ? py > h * 0.58 : px < w * 0.42)) continue;
       const size = screen.mobile ? 12.5 : 14.5;
       const box = label(g, `${site.place}: ${workingCount(site.id, minutes)} working`, px, py, size);
       hits.push({ kind: 'site', id: site.id, ...box });
     }
+  }
   for (const draw of labels) draw();
   return hits;
 }

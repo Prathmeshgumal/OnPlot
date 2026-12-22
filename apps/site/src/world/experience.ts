@@ -10,6 +10,7 @@ import {
   shrinkAt,
   STOPS,
   viewAt,
+  VIEWPOINT,
   type Moment,
   type Range,
   type Screen,
@@ -26,6 +27,8 @@ export interface FrameInfo {
   shrink: number;
   joy: number;
   dragging: boolean;
+  /** The visitor has taken over the map on the opening screen. */
+  free: boolean;
 }
 
 interface Options {
@@ -39,8 +42,9 @@ interface Options {
 type Camera = Pick<View, 'x' | 'y' | 's'>;
 
 const MAX_ZOOM = 24;
-/** How far from the middle the map can be dragged, in metres across and down the screen. */
-const EDGE = 330;
+/** How far the middle of the screen can be dragged, in metres. */
+const EAST = [-720, 640] as const;
+const SOUTH = [-790, 620] as const;
 const CLICK_SLOP = 6;
 
 /** Runs the map: scrolling flies the camera, dragging takes it over, scrolling again hands it back. */
@@ -117,8 +121,14 @@ export class Experience {
   }
 
   visit(id: SiteKind) {
-    const site = SITES.find((s) => s.id === id)!;
     this.picked = null;
+    if (id === 'dig') {
+      // Step back far enough to take in the street, the metro and the offices too
+      const { x, y, span } = VIEWPOINT;
+      this.flyTo(x, y, this.screen.mobile ? this.screen.w / 135 : this.screen.h / span);
+      return;
+    }
+    const site = SITES.find((s) => s.id === id)!;
     this.flyTo(site.x, site.y, Math.min(this.screen.w / 130, this.screen.h / 105));
   }
 
@@ -140,9 +150,7 @@ export class Experience {
   private atOwner = () => STOPS[this.moment.index]!.id === 'owner';
 
   private bound(c: Camera): Camera {
-    const across = clamp(c.x - c.y, -EDGE * 1.4, EDGE * 1.4);
-    const down = clamp(c.x + c.y, -EDGE * 1.1, EDGE * 1.1);
-    return { x: (across + down) / 2, y: (down - across) / 2, s: c.s };
+    return { x: clamp(c.x, ...EAST), y: clamp(c.y, ...SOUTH), s: c.s };
   }
 
   /** The visitor now controls the camera, starting from what is on screen. */
@@ -345,6 +353,7 @@ export class Experience {
     const settled = m.travel > 0.9 && this.dismissedStop !== m.index && !this.user;
     const selected = this.picked ?? (settled ? (stop.focus ?? null) : null);
 
+    const free = stop.id === 'hero' && this.user !== null && !this.releasing;
     const shrink = owner ? shrinkAt(m.hold) : 0;
     const joy = owner ? clamp((m.hold - 0.55) / 0.25) : 0;
     const crop = phoneCrop(screen, PHONE_ASPECT);
@@ -359,7 +368,7 @@ export class Experience {
       selected,
       hovered: this.hovered,
       arrival,
-      shade: owner ? 1 - m.travel : 1 - 0.35 * k * (this.releasing ? 0 : 1),
+      shade: owner ? 1 - m.travel : stop.id === 'hero' ? 1 - k : 1,
       // On the phone, the app's own name tags take over
       siteLabels: shrink < 0.2,
       flat: clamp((shrink - 0.5) / 0.4),
@@ -374,6 +383,7 @@ export class Experience {
       shrink,
       joy,
       dragging: this.pointers.size > 0 && this.moved >= CLICK_SLOP,
+      free,
     });
   };
 

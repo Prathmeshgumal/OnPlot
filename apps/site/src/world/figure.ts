@@ -15,7 +15,8 @@ export interface Pose {
   /** Seconds, already offset per worker so nobody moves in step. */
   t: number;
   face: 1 | -1;
-  hat: string;
+  /** No hat means a passer-by in everyday clothes. */
+  hat?: string;
   vest: string;
   skin: string;
 }
@@ -77,9 +78,11 @@ export function drawFigure(g: CanvasRenderingContext2D, x: number, y: number, u:
   g.beginPath();
   g.roundRect(-1.4, -3.4, 2.8, 3.7, 0.7);
   g.fill();
-  block('#fff6d6', -1.4, -1.5, 2.8, 0.5);
-  block('#fff6d6', -0.75, -3.35, 0.4, 1.9);
-  block('#fff6d6', 0.45, -3.35, 0.4, 1.9);
+  if (hat) {
+    block('#fff6d6', -1.4, -1.5, 2.8, 0.5);
+    block('#fff6d6', -0.75, -3.35, 0.4, 1.9);
+    block('#fff6d6', 0.45, -3.35, 0.4, 1.9);
+  }
 
   // Head and hard hat
   g.fillStyle = skin;
@@ -90,13 +93,15 @@ export function drawFigure(g: CanvasRenderingContext2D, x: number, y: number, u:
   g.beginPath();
   g.arc(0.75, -4.4, 0.17, 0, Math.PI * 2);
   g.fill();
-  g.fillStyle = hat;
+  g.fillStyle = hat ?? '#2a2024';
   g.beginPath();
-  g.arc(0.05, -4.75, 1.4, Math.PI, 0);
+  g.arc(hat ? 0.05 : -0.1, hat ? -4.75 : -4.7, hat ? 1.4 : 1.25, Math.PI, 0);
   g.fill();
-  stroke(hat, 0.42, [-1.35, -4.75], [2.05, -4.75]);
-  g.fillStyle = 'rgba(255,255,255,.45)';
-  g.fillRect(-0.2, -6.1, 0.5, 1.2);
+  if (hat) {
+    stroke(hat, 0.42, [-1.35, -4.75], [2.05, -4.75]);
+    g.fillStyle = 'rgba(255,255,255,.45)';
+    g.fillRect(-0.2, -6.1, 0.5, 1.2);
+  }
 
   // Near arm and tool
   switch (job) {

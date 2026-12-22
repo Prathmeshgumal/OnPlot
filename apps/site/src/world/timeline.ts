@@ -3,6 +3,9 @@ import { at, SITES, WORKERS, type SiteKind } from './people';
 
 export type StopId = 'hero' | 'checkin' | 'hours' | 'review' | 'reminder' | 'export' | 'owner';
 
+/** Where to stand to see the Balewadi site, the metro and the offices behind it together. */
+export const VIEWPOINT = { x: 104, y: -50, span: 262 } as const;
+
 export interface Screen {
   w: number;
   h: number;
@@ -36,14 +39,14 @@ const MISSED = DAY + at('0:06');
 /** The app's map card on the owner's phone, on a 360 x 720 screen. */
 export const APP = { width: 360, height: 720, mapTop: 276, mapHeight: 260 } as const;
 /** What the owner's map is centred on, and app pixels per metre, so all five sites fit. */
-export const OWNER_MAP = { x: 34, y: 51, scale: 0.39 } as const;
+export const OWNER_MAP = { x: -112, y: -285, scale: 0.3 } as const;
 
 export const STOPS: readonly Stop[] = [
-  { id: 'hero', look: [0, 0], span: 292, clock: [[0, OPENING]] },
+  { id: 'hero', look: [VIEWPOINT.x, VIEWPOINT.y], span: VIEWPOINT.span, clock: [[0, OPENING]] },
   { id: 'checkin', look: spot('tower', 44, 12), span: 70, clock: [[0, at('7:59')], [1, at('8:02') + 0.5]] },
   { id: 'hours', look: worker('sunita'), span: 46, clock: [[0, at('9:10')], [1, at('15:40')]], focus: 'sunita' },
   { id: 'review', look: worker('imran'), span: 84, clock: [[0, at('16:20')], [1, at('16:40')]], focus: 'imran' },
-  { id: 'reminder', look: worker('dinesh'), span: 74, clock: [[0, at('19:00')], [0.4, at('19:08')], [0.6, MISSED], [1, MISSED + 5]] },
+  { id: 'reminder', look: spot('dig', -10, 2), span: 138, clock: [[0, at('19:00')], [0.4, at('19:08')], [0.6, MISSED], [1, MISSED + 5]] },
   { id: 'export', look: spot('scaffold', 0, -8), span: 120, clock: [[0, DAY + at('9:30')], [1, DAY + at('10:00')]] },
   { id: 'owner', look: [OWNER_MAP.x, OWNER_MAP.y], span: 292, clock: [[0, DAY + at('10:40')], [1, DAY + OPENING]] },
 ];
@@ -91,7 +94,7 @@ function shot(stop: Stop, s: Screen): View {
   if (stop.id === 'hero')
     return s.mobile
       ? { x, y, s: s.w / 235, ax: s.w / 2, ay: s.h * 0.34 }
-      : { x, y, s: Math.max(s.w / 520, s.h / stop.span), ax: s.w * 0.52, ay: s.h * 0.45 };
+      : { x, y, s: s.h / stop.span, ax: s.w * 0.6, ay: s.h * 0.45 };
   return s.mobile
     ? { x, y, s: Math.min((s.h * 0.62) / stop.span, s.w / (stop.span * 0.8)), ax: s.w / 2, ay: s.h * 0.47 }
     : { x, y, s: Math.min(s.h / stop.span, s.w / (stop.span * 1.5)), ax: s.w * 0.56, ay: s.h * 0.56 };
@@ -111,7 +114,7 @@ function phoneView(s: Screen): View {
   };
 }
 
-const PULL_BACK = 0.45;
+const PULL_BACK = 0.6;
 
 export function viewAt(m: Moment, s: Screen): View {
   const to = shot(STOPS[m.index]!, s);
@@ -130,8 +133,11 @@ export function viewAt(m: Moment, s: Screen): View {
   const from = shot(STOPS[m.index - 1]!, s);
   const k = ease(m.travel);
   const metres = Math.hypot(to.x - from.x, to.y - from.y);
-  // Pull back mid-flight on long hops, so it feels like flying over the city.
-  const lift = 1 - PULL_BACK * clamp(metres / 160) * Math.sin(Math.PI * k);
+  // Rise before setting off and come down after arriving. On a long hop, go high enough to see both places at once.
+  const middle = Math.sqrt(from.s * to.s);
+  const both = Math.min(s.w, s.h * 1.6) / 1.5 / Math.max(metres, 1);
+  const rise = Math.max(PULL_BACK * clamp(metres / 160), Math.log(middle / both));
+  const lift = Math.exp(-rise * Math.sin(Math.PI * m.travel) ** 2);
   return {
     x: lerp(from.x, to.x, k),
     y: lerp(from.y, to.y, k),

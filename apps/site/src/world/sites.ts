@@ -131,6 +131,7 @@ const pour: DrawSite = (p, add, t) => {
     p.g.lineDashOffset = -t * p.v.s * 9;
     p.line([[2 + sway, 0, 5], [2 + sway, 0, z]], '#a3abaf', 1.2);
     p.g.setLineDash([]);
+    p.g.lineDashOffset = 0;
   }, 6);
   add(30, -14, () => cementBags(p, 28, -20));
 };
@@ -272,6 +273,7 @@ export function drawSiteGround(p: Painter, r: number, t: number, dusk: number) {
   p.g.lineWidth = clamp(p.v.s * 0.8, 1.6, 3.5);
   p.g.stroke();
   p.g.setLineDash([]);
+  p.g.lineDashOffset = 0;
 }
 
 export const drawSite = (kind: SiteKind, p: Painter, add: Add, t: number) => DRAW[kind](p, add, t);

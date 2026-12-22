@@ -14,12 +14,13 @@ export interface Site {
 }
 
 /** Sample sites and people. None of this is real customer data. */
+// Each is on a real empty plot, in about the right direction from Balewadi.
 export const SITES: readonly Site[] = [
-  { id: 'tower', name: 'Plot 7', place: 'Hinjewadi', work: 'Raising the frame', x: 34, y: 34, r: 46 },
-  { id: 'pour', name: 'Market Hall', place: 'Baner', work: 'Pouring the floor slab', x: -136, y: 68, r: 42 },
-  { id: 'scaffold', name: 'Lake View', place: 'Wakad', work: 'Finishing the outside', x: 68, y: -136, r: 42 },
-  { id: 'dig', name: 'Metro Depot', place: 'Kharadi', work: 'Digging the foundation', x: 272, y: -34, r: 44 },
-  { id: 'houses', name: 'Green Row', place: 'Aundh', work: 'Building a row of homes', x: -68, y: 272, r: 44 },
+  { id: 'tower', name: 'Plot 7', place: 'Hinjewadi', work: 'Raising the frame', x: -580, y: -460, r: 46 },
+  { id: 'dig', name: 'Station Plaza', place: 'Balewadi', work: 'Digging beside the metro', x: 185, y: 33, r: 44 },
+  { id: 'pour', name: 'Market Hall', place: 'Baner', work: 'Pouring the floor slab', x: -16, y: 200, r: 42 },
+  { id: 'scaffold', name: 'Lake View', place: 'Wakad', work: 'Finishing the outside', x: -250, y: -640, r: 42 },
+  { id: 'houses', name: 'Green Row', place: 'Aundh', work: 'Building a row of homes', x: 200, y: -364, r: 40 },
 ];
 
 export interface Worker {

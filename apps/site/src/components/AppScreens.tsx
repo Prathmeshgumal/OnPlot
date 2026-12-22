@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { BLOCK, BLOCKS } from '../world/city';
+import { BUILDINGS, ROADS } from '../world/pune';
 import { clamp } from '../world/iso';
 import { formatTime, SITES, siteOf, workerById, WORKERS } from '../world/people';
 import { APP, OPENING, OWNER_MAP, type PhoneStep } from '../world/timeline';
@@ -64,25 +64,29 @@ function Screen({ children, className = '' }: { children: ReactNode; className?:
 
 const RAMESH = workerById('ramesh')!;
 const HOME = siteOf(RAMESH);
-const NEARBY = BLOCKS.filter((b) => Math.hypot(b.x - HOME.x, b.y - HOME.y) < 190);
-const LANES = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => i * BLOCK + BLOCK / 2);
+const isNear = (x: number, y: number) => Math.hypot(x - HOME.x, y - HOME.y) < 170;
+const NEARBY = BUILDINGS.filter((b) => isNear(b.x, b.y));
+const STREETS = ROADS.map((r) => ({
+  width: r.width,
+  d: r.lines
+    .filter((line) => line.some(([x, y]) => isNear(x, y)))
+    .map((line) => `M${line.map(([x, y]) => `${x - HOME.x} ${y - HOME.y}`).join('L')}`)
+    .join(''),
+})).filter((r) => r.d);
 
 /** The site and the worker's blue dot, seen from above and turned the same way as the big map. */
 function SiteMap({ x, y }: { x: number; y: number }) {
   return (
     <svg className="app-map" viewBox="-85 -85 170 170" preserveAspectRatio="xMidYMid slice">
       <g transform="rotate(45)">
-        {LANES.map((k) => (
-          <path key={k} d={`M${k}-200V200M-200 ${k}H200`} stroke="#fff" strokeWidth="6" />
+        {STREETS.map((r) => (
+          <path key={r.width} d={r.d} stroke="#fff" strokeWidth={r.width * 1.3} fill="none" />
         ))}
         {NEARBY.map((b) => (
-          <rect
+          <polygon
             key={`${b.x},${b.y}`}
-            x={b.x - HOME.x - b.w / 2}
-            y={b.y - HOME.y - b.d / 2}
-            width={b.w}
-            height={b.d}
-            fill={b.park ? '#cdebb0' : '#d9d0c9'}
+            points={b.outline.map(([x, y]) => `${x - HOME.x},${y - HOME.y}`).join(' ')}
+            fill="#d9d0c9"
           />
         ))}
         <circle r={HOME.r} fill="#b8480f" fillOpacity="0.14" stroke="#b8480f" strokeWidth="1.3" />
@@ -201,6 +205,8 @@ const STATS: [value: number, label: string, tone?: 'green' | 'danger'][] = [
   [WORKERS.length + NOT_IN, 'Active employees'],
 ];
 
+const TAG = { width: 128, height: 30 };
+
 /** One name tag per site, worded as the app words a group of people. */
 const TAGS = SITES.map((s) => {
   const here = BY_CHECK_IN.filter((w) => w.site === s.id);
@@ -214,7 +220,12 @@ const TAGS = SITES.map((s) => {
     // Same angle as the big map, measured from the left and top of the map card
     x: clamp((APP.width - 34) / 2 + (dx - dy) * 0.866 * OWNER_MAP.scale, 68, APP.width - 34 - 68),
     y: APP.mapHeight / 2 + (dx + dy) * 0.5 * OWNER_MAP.scale,
+    below: false,
   };
+});
+// Where two would overlap, the later one hangs below its site
+TAGS.forEach((t, i) => {
+  if (TAGS.slice(0, i).some((q) => Math.abs(q.x - t.x) < TAG.width && Math.abs(q.y - t.y) < TAG.height)) t.below = true;
 });
 
 /** The map card is a hole: the big map behind the page shows through it. */
@@ -223,7 +234,7 @@ export function OwnerToday() {
     <Screen className="app-owner">
       <div className="app-hole" style={{ top: u(APP.mapTop), height: u(APP.mapHeight) }}>
         {TAGS.map((t) => (
-          <span key={t.id} className={t.review ? 'app-tag review' : 'app-tag'} style={{ left: u(t.x), top: u(t.y) } as CSSProperties}>
+          <span key={t.id} className={`app-tag${t.review ? ' review' : ''}${t.below ? ' below' : ''}`} style={{ left: u(t.x), top: u(t.y) } as CSSProperties}>
             <i>{t.count}</i>
             {t.label}
           </span>

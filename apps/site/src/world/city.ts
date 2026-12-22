@@ -1,21 +1,5 @@
-import { Painter, random, type Shades } from './iso';
-import { SITES } from './people';
-
-export const BLOCK = 34;
-export const CITY = 25;
-const LANE = BLOCK / 2;
-
-interface Block {
-  x: number;
-  y: number;
-  w: number;
-  d: number;
-  h: number;
-  park: boolean;
-  tank: boolean;
-  windows: { right: boolean; u: number; z: number }[];
-  trees: [number, number, number][];
-}
+import { clamp, lerp, mix, random, type Painter, type Point } from './iso';
+import { AREA, BUILDINGS, isFree, METRO_LINE, PARKS, ROADS, ROUTES, STREAMS, WATER } from './pune';
 
 export interface Palette {
   ground: string;
@@ -24,132 +8,248 @@ export interface Palette {
   left: string;
   right: string;
   park: string;
+  water: string;
 }
 
-const ENTRANCE = { x: SITES[0]!.x + 68, y: SITES[0]!.y + 42 };
+/** Queues something to draw. reach: how far, in metres, it can be seen past its own spot. */
+export type Add = (x: number, y: number, draw: () => void, reach?: number) => void;
 
-const inSite = (x: number, y: number, margin: number) =>
-  SITES.some((s) => Math.hypot(x - s.x, y - s.y) < s.r + margin);
-
-function buildCity(): Block[] {
-  const rnd = random(11);
-  const blocks: Block[] = [];
-  for (let i = -CITY; i <= CITY; i++)
-    for (let j = -CITY; j <= CITY; j++) {
-      const x = i * BLOCK;
-      const y = j * BLOCK;
-      if (inSite(x, y, 15)) continue;
-      const w = 18 + rnd() * 7;
-      const d = 18 + rnd() * 7;
-      const h = 4 + rnd() ** 2 * 24;
-      // Keep the ground open where Ramesh walks in, so nothing hides him
-      const open = Math.hypot(x - ENTRANCE.x, y - ENTRANCE.y) < 40;
-      const park = rnd() < 0.13 || open;
-      blocks.push({
-        x,
-        y,
-        w,
-        d,
-        h,
-        park,
-        tank: rnd() < 0.35,
-        windows: Array.from({ length: Math.min(7, Math.floor(h / 2.6)) }, () => ({
-          right: rnd() > 0.5,
-          u: 0.1 + rnd() * 0.68,
-          z: 2 + rnd() * Math.max(0, h - 5),
-        })),
-        trees: Array.from({ length: open ? 0 : 5 }, (): [number, number, number] => [
-          (rnd() - 0.5) * 18,
-          (rnd() - 0.5) * 18,
-          3 + rnd() * 1.8,
-        ]),
-      });
-    }
-  return blocks;
+export interface Tree {
+  x: number;
+  y: number;
+  r: number;
+  /** A few gulmohar trees flower orange-red; the rest are green. */
+  bloom: boolean;
+  shade: number;
 }
 
-export const BLOCKS = buildCity();
-
-const CAR_COLORS: Shades[] = [
-  ['#f2efe6', '#c9c8c0', '#a9aaa5'],
-  ['#ffb03b', '#d98a1c', '#b56f12'],
-  ['#e8574a', '#bb3b32', '#962c26'],
-  ['#6fb7d6', '#4a8dab', '#376f89'],
-];
-
-const carRandom = random(29);
-export const CARS = Array.from({ length: 70 }, (_, i) => ({
-  lane: Math.floor(carRandom() * (CITY * 2)) - CITY,
-  alongX: i % 2 === 0,
-  way: carRandom() > 0.5 ? 1 : -1,
-  start: carRandom(),
-  speed: 7 + carRandom() * 8,
-  color: CAR_COLORS[i % CAR_COLORS.length]!,
-}));
-
-export function carAt(car: (typeof CARS)[number], t: number) {
-  const length = CITY * 2 * BLOCK;
-  const run = (((car.start * length + car.way * car.speed * t) % length) + length) % length;
-  const along = run - length / 2;
-  const across = car.lane * BLOCK + LANE + car.way * (car.alongX ? 1.4 : -1.4);
-  const [x, y] = car.alongX ? [along, across] : [across, along];
-  return { x, y, hidden: inSite(x, y, 1) };
-}
-
-export function drawCar(p: Painter, car: (typeof CARS)[number]) {
-  const [w, d] = car.alongX ? [5, 2.3] : [2.3, 5];
-  p.box(-w / 2, -d / 2, w, d, 0.3, 1.3, car.color);
-  p.box(-w / 4, -d / 4 - 0.4, w / 2, d / 2 + 0.8, 1.6, 1.1, ['#dfeaf0', '#2d3b45', '#22303a']);
-}
-
-export function drawRoads(p: Painter, color: string, flat = 0) {
-  const L = CITY * BLOCK + LANE;
-  p.at(0, 0);
-  p.g.globalAlpha = 0.6 + flat * 0.4;
-  for (let i = -CITY; i <= CITY + 1; i++) {
-    const k = i * BLOCK - LANE;
-    p.line([[k, -L, 0], [k, L, 0]], color, 5.4);
-    p.line([[-L, k, 0], [L, k, 0]], color, 5.4);
+const inside = (poly: readonly Point[], x: number, y: number) => {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = poly[i]!;
+    const [bx, by] = poly[j]!;
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit;
   }
-  p.g.globalAlpha = 1;
-}
+  return hit;
+};
+
+const metro = Array.from({ length: METRO_LINE.length - 1 }, (_, i) => [METRO_LINE[i]!, METRO_LINE[i + 1]!] as const);
+const distance = (x: number, y: number, [ax, ay]: Point, [bx, by]: Point) => {
+  const [dx, dy] = [bx - ax, by - ay];
+  const k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1));
+  return Math.hypot(ax + dx * k - x, ay + dy * k - y);
+};
+/** Road pieces by map square, so checking thousands of trees stays quick. */
+const SQUARE = 50;
+const pieces = new Map<string, { a: Point; b: Point; clear: number }[]>();
+for (const { width, lines } of ROADS)
+  for (const line of lines)
+    for (let i = 1; i < line.length; i++) {
+      const piece = { a: line[i - 1]!, b: line[i]!, clear: width / 2 + 1.6 };
+      const span = (k: 0 | 1) => [Math.floor((Math.min(piece.a[k], piece.b[k]) - 8) / SQUARE), Math.floor((Math.max(piece.a[k], piece.b[k]) + 8) / SQUARE)] as const;
+      const [[x0, x1], [y0, y1]] = [span(0), span(1)];
+      for (let u = x0; u <= x1; u++)
+        for (let v = y0; v <= y1; v++) {
+          const list = pieces.get(`${u},${v}`);
+          if (list) list.push(piece);
+          else pieces.set(`${u},${v}`, [piece]);
+        }
+    }
+const onRoad = (x: number, y: number) =>
+  (pieces.get(`${Math.floor(x / SQUARE)},${Math.floor(y / SQUARE)}`) ?? []).some((q) => distance(x, y, q.a, q.b) < q.clear);
+
+/** Trees just behind, under or in front of the track would poke through it. */
+const underMetro = (x: number, y: number) =>
+  metro.some(([a, b]) => distance(x, y, a, b) < 15);
+
+export const TREES: readonly Tree[] = (() => {
+  const rnd = random(41);
+  const list: Tree[] = [];
+  const plant = (x: number, y: number) => {
+    if (isFree(x, y, 2.5) && !underMetro(x, y) && !onRoad(x, y)) list.push({ x, y, r: 2.3 + rnd() * 1.7, bloom: rnd() < 0.07, shade: rnd() });
+  };
+  // Along the main roads
+  for (const { path, width } of ROUTES)
+    for (let d = 8; d < path.length; d += 17) {
+      const q = path.spot(d + rnd() * 5);
+      for (const side of [-1, 1]) if (rnd() < 0.62) plant(q.x - q.dy * side * (width / 2 + 3.4), q.y + q.dx * side * (width / 2 + 3.4));
+    }
+  // In the parks and green plots
+  for (const poly of PARKS) {
+    const xs = poly.map((q) => q[0]);
+    const ys = poly.map((q) => q[1]);
+    const box = [Math.max(AREA.x0, Math.min(...xs)), Math.max(AREA.y0, Math.min(...ys)), Math.min(AREA.x1, Math.max(...xs)), Math.min(AREA.y1, Math.max(...ys))] as const;
+    const n = Math.min(110, ((box[2] - box[0]) * (box[3] - box[1])) / 420);
+    for (let i = 0; i < n; i++) {
+      const [x, y] = [lerp(box[0], box[2], rnd()), lerp(box[1], box[3], rnd())];
+      if (inside(poly, x, y)) plant(x, y);
+    }
+  }
+  // In people's yards
+  for (const b of BUILDINGS)
+    if (rnd() < 0.55) plant(rnd() < 0.5 ? b.box[0] - 4 : b.box[2] + 4, lerp(b.box[1], b.box[3], rnd()));
+  return list;
+})();
 
 export function drawTree(p: Painter, x: number, y: number, r: number, dark: string, light: string) {
   const { g } = p;
-  p.line([[x, y, 0], [x, y, r * 1.6]], '#5a4335', 0.8);
-  const [px, py] = p.p(x, y, r * 1.9);
-  const R = r * p.v.s;
-  g.fillStyle = dark;
-  g.beginPath();
-  g.arc(px, py, R, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = light;
-  g.beginPath();
-  g.arc(px - R * 0.25, py - R * 0.3, R * 0.62, 0, Math.PI * 2);
-  g.fill();
-}
-
-/** flat = 1 draws the block as a plain shape on a paper map. */
-export function drawBlock(p: Painter, b: Block, c: Palette, light: string, flat = 0) {
-  const x = -b.w / 2;
-  const y = -b.d / 2;
-  if (b.park) {
-    p.poly([[-12, -12, 0], [12, -12, 0], [12, 12, 0], [-12, 12, 0]], c.park);
-    if (flat > 0.5) return;
-    for (const [tx, ty, r] of b.trees) drawTree(p, tx, ty, r, c.right, c.roof);
+  const s = p.v.s;
+  p.line([[x, y, 0], [x, y, r * 1.5]], '#5a4335', 0.7);
+  const [px, py] = p.p(x, y, r * 1.95);
+  const R = r * s;
+  const blob = (dx: number, dy: number, k: number, fill: string) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(px + dx * R, py + dy * R, R * k, 0, Math.PI * 2);
+    g.fill();
+  };
+  if (s < 1.6) {
+    blob(0, 0, 1, dark);
+    blob(-0.22, -0.28, 0.6, light);
     return;
   }
-  if (flat >= 1) return p.poly([[x, y, 0], [-x, y, 0], [-x, -y, 0], [x, -y, 0]], c.roof);
-  p.box(x, y, b.w, b.d, 0, b.h * (1 - flat), [c.roof, c.left, c.right]);
-  if (flat > 0) return;
-  for (const { right, u, z } of b.windows) {
-    if (right) {
-      const a = y + b.d * u;
-      p.poly([[-x, a, z], [-x, a + 2.6, z], [-x, a + 2.6, z + 2.2], [-x, a, z + 2.2]], light);
-    } else {
-      const a = x + b.w * u;
-      p.poly([[a, -y, z], [a + 2.6, -y, z], [a + 2.6, -y, z + 2.2], [a, -y, z + 2.2]], light);
+  blob(0.42, 0.22, 0.72, dark);
+  blob(-0.5, 0.2, 0.7, dark);
+  blob(0, -0.2, 0.92, dark);
+  blob(-0.5, 0.02, 0.5, light);
+  blob(0.3, -0.16, 0.46, light);
+  blob(-0.12, -0.52, 0.52, light);
+}
+
+export function drawStreetTree(p: Painter, t: Tree, c: Palette) {
+  const [dark, light] = t.bloom ? ['#c4502e', '#ea7c45'] : t.shade < 0.5 ? ['#2c6b49', '#4e9c6b'] : ['#3a7547', '#76a862'];
+  drawTree(p, t.x, t.y, t.r, mix(dark!, c.right, 0.34), mix(light!, c.roof, 0.3));
+}
+
+let ground: ReturnType<typeof prepare> | undefined;
+
+/** Streets, parks and water as ready-made shapes, in plain metres. */
+function prepare() {
+  const shape = (lines: readonly (readonly Point[])[], close: boolean) => {
+    const path = new Path2D();
+    for (const line of lines) {
+      line.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
+      if (close) path.closePath();
     }
+    return path;
+  };
+  return {
+    parks: shape(PARKS, true),
+    water: shape(WATER, true),
+    streams: shape(STREAMS, false),
+    roads: ROADS.map((r) => ({ width: r.width, path: shape(r.lines, false) })),
+    middles: shape(ROUTES.filter((r) => !r.oneWay).map((r) => r.path.points), false),
+    lanes: shape(ROUTES.filter((r) => r.oneWay && r.width > 7).map((r) => r.path.points), false),
+  };
+}
+
+export function drawGround(p: Painter, c: Palette, flat: number, t: number) {
+  ground ??= prepare();
+  const { parks, water, streams, roads, middles, lanes } = ground;
+  const s = p.v.s;
+  p.ground((g) => {
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.fillStyle = c.park;
+    g.fill(parks);
+    g.strokeStyle = c.water;
+    g.lineWidth = 6;
+    g.stroke(streams);
+    g.fillStyle = c.water;
+    g.fill(water);
+    if (!flat) {
+      // Slow ripples down the river
+      g.save();
+      g.clip(water);
+      g.strokeStyle = 'rgba(255,255,255,.1)';
+      g.lineWidth = 1.6;
+      g.setLineDash([26, 34]);
+      g.lineDashOffset = -t * 5;
+      g.beginPath();
+      for (let k = -1100; k < 1000; k += 22) {
+        g.moveTo(k, -1700);
+        g.lineTo(k + 1500, 300);
+      }
+      g.stroke();
+      g.restore();
+    }
+    // Footpaths first, then tarmac over them
+    if (s > 0.8) {
+      g.strokeStyle = mix(c.road, flat ? '#ffffff' : c.roof, flat ? 1 : 0.55);
+      for (const r of roads)
+        if (r.width > 4) {
+          g.lineWidth = r.width + (r.width > 6 ? 4.4 : 2);
+          g.stroke(r.path);
+        }
+    }
+    g.strokeStyle = c.road;
+    for (const r of roads) {
+      g.lineWidth = Math.max(r.width, flat * r.width * 1.25);
+      g.stroke(r.path);
+    }
+    if (!flat && s > 1.4) {
+      g.lineCap = 'butt';
+      g.strokeStyle = 'rgba(255,240,205,.5)';
+      g.lineWidth = 0.32;
+      g.setLineDash([4, 5]);
+      g.lineDashOffset = 0;
+      g.stroke(middles);
+      g.strokeStyle = 'rgba(255,255,255,.34)';
+      g.stroke(lanes);
+      g.setLineDash([]);
+    }
+  });
+}
+
+const TILE = 180;
+let shadows: { x: number; y: number; path: Path2D; plots: Path2D }[] | undefined;
+
+/** Building shadows falling to the right, prepared once in squares of the map. */
+function prepareShadows() {
+  const tiles = new Map<string, { x: number; y: number; path: Path2D; plots: Path2D }>();
+  for (const b of BUILDINGS) {
+    const [i, j] = [Math.floor(b.x / TILE), Math.floor(b.y / TILE)];
+    const key = `${i},${j}`;
+    let tile = tiles.get(key);
+    if (!tile) tiles.set(key, (tile = { x: (i + 0.5) * TILE, y: (j + 0.5) * TILE, path: new Path2D(), plots: new Path2D() }));
+    const { path } = tile;
+    const reach = clamp(b.h * 0.42, 2, 17);
+    const [dx, dy] = [reach, -reach * 0.35];
+    const o = b.outline;
+    // Every piece turns the same way, so overlaps do not cut holes
+    o.forEach(([ax, ay], n) => {
+      const [bx, by] = o[(n + 1) % o.length]!;
+      const quad: Point[] = [[ax, ay], [bx, by], [bx + dx, by + dy], [ax + dx, ay + dy]];
+      if ((bx - ax) * dy - (by - ay) * dx < 0) quad.reverse();
+      quad.forEach(([x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y)));
+    });
+    o.forEach(([x, y], n) => (n ? path.lineTo(x + dx, y + dy) : path.moveTo(x + dx, y + dy)));
+    o.forEach(([x, y], n) => (n ? tile.plots.lineTo(x, y) : tile.plots.moveTo(x, y)));
+    tile.plots.closePath();
   }
-  if (b.tank && p.v.s > 1.6) p.box(x + 3, y + 3, 4, 4, b.h, 3.4, [c.left, c.right, c.ground]);
+  return [...tiles.values()];
+}
+
+export function drawShadows(p: Painter, alpha: number, visible: (x: number, y: number, reach: number) => boolean) {
+  if (alpha <= 0) return;
+  shadows ??= prepareShadows();
+  const near = shadows.filter((q) => visible(q.x, q.y, TILE));
+  p.ground((g) => {
+    g.fillStyle = `rgba(6,16,30,${alpha})`;
+    for (const q of near) g.fill(q.path);
+  });
+}
+
+/** Paved ground round each building. */
+export function drawPlots(p: Painter, color: string, alpha: number, visible: (x: number, y: number, reach: number) => boolean) {
+  if (alpha <= 0) return;
+  shadows ??= prepareShadows();
+  const near = shadows.filter((q) => visible(q.x, q.y, TILE));
+  p.ground((g) => {
+    g.globalAlpha = alpha;
+    g.strokeStyle = color;
+    g.lineWidth = 11;
+    for (const q of near) g.stroke(q.plots);
+    g.globalAlpha = 1;
+  });
 }

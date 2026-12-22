@@ -55,11 +55,13 @@ export function App() {
   const [arrival, setArrival] = useState<Arrival>({ x: ARRIVAL.from, step: 'home' });
   const [late, setLate] = useState(false);
   const [exploring, setExploring] = useState(false);
+  const [free, setFree] = useState(false);
 
   useEffect(() => {
     const root = rootRef.current!;
     const onFrame = (f: FrameInfo) => {
       setSelected(f.selected);
+      setFree(f.free);
       setStop(STOPS[f.moment.index]!.id);
       setLate(STOPS[f.moment.index]!.id === 'reminder' && f.moment.hold > 0.62);
       if (f.arrival) {
@@ -112,7 +114,7 @@ export function App() {
   const worker = workerById(selected);
 
   return (
-    <div ref={rootRef} className={exploring ? 'site exploring' : 'site'}>
+    <div ref={rootRef} className={`site ${exploring ? 'exploring' : ''} ${free ? 'free' : ''}`}>
       <nav className="nav">
         <a className="logo" href="#hero">
           <img src="/favicon.svg" alt="" width="30" height="30" />
@@ -162,6 +164,9 @@ export function App() {
                   <b>{workingCount(s.id, OPENING)}</b>
                 </button>
               ))}
+              <p className="credit">
+                Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+              </p>
             </div>
           </div>
         </section>
@@ -258,6 +263,9 @@ export function App() {
               <h2>All your sites, in your hand.</h2>
               <p>Open the app and know who came to work today. The code is on GitHub, so you can run it on your own server.</p>
               <Actions />
+              <p className="credit">
+                Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+              </p>
             </div>
           </div>
         </section>
@@ -279,7 +287,7 @@ export function App() {
           </button>
         </div>
       ) : null}
-      {exploring ? (
+      {exploring || free ? (
         <button type="button" className="button done" onClick={leaveMap}>
           Back to the story
         </button>

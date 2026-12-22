@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCKS } from './city';
 import { mix, project, unproject } from './iso';
 import { at, formatTime, formatWorked, isWorking, placeWorker, SITES, siteOf, workerById, WORKERS, workingCount } from './people';
+import { BUILDINGS } from './pune';
 import { OPENING, arrivalAt, clockAt, momentAt, STOPS, viewAt } from './timeline';
 
 const desktop = { w: 1440, h: 810, mobile: false };
@@ -45,9 +45,11 @@ describe('people', () => {
   });
 });
 
-it('keeps city blocks off the building sites', () => {
-  for (const b of BLOCKS)
-    for (const s of SITES) expect(Math.hypot(b.x - s.x, b.y - s.y)).toBeGreaterThan(s.r + 14);
+it('keeps buildings off the building sites', () => {
+  expect(BUILDINGS.length).toBeGreaterThan(1500);
+  for (const b of BUILDINGS)
+    for (const s of SITES)
+      for (const [x, y] of b.outline) expect(Math.hypot(x - s.x, y - s.y)).toBeGreaterThan(s.r);
 });
 
 describe('scroll timeline', () => {
@@ -66,17 +68,25 @@ describe('scroll timeline', () => {
   });
 
   it('never jumps the camera or the clock', () => {
-    let last = viewAt(momentAt(0, ranges), desktop);
-    let clock = clockAt(momentAt(0, ranges));
-    for (let y = 1; y <= 6500; y++) {
-      const m = momentAt(y, ranges);
+    // As on the page: scenes rest for 1.3 screens, with one screen of scrolling in between
+    const h = desktop.h;
+    const page = STOPS.map((_, i) => ({ start: i * 2.3 * h, end: (i * 2.3 + 1.3) * h }));
+    let last = viewAt(momentAt(0, page), desktop);
+    let clock = clockAt(momentAt(0, page));
+    let [moved, zoomed, passed] = [0, 0, 0];
+    for (let y = 1; y <= page.at(-1)!.end; y++) {
+      const m = momentAt(y, page);
       const v = viewAt(m, desktop);
-      expect(Math.hypot(v.x - last.x, v.y - last.y)).toBeLessThan(3);
-      expect(Math.abs(Math.log(v.s / last.s))).toBeLessThan(0.05);
-      expect(Math.abs(clockAt(m) - clock)).toBeLessThan(6);
+      // Pixels moved on screen for each pixel scrolled
+      moved = Math.max(moved, Math.hypot(v.x - last.x, v.y - last.y) * v.s);
+      zoomed = Math.max(zoomed, Math.abs(Math.log(v.s / last.s)));
+      passed = Math.max(passed, Math.abs(clockAt(m) - clock));
       last = v;
       clock = clockAt(m);
     }
+    expect(moved).toBeLessThan(8);
+    expect(zoomed).toBeLessThan(0.05);
+    expect(passed).toBeLessThan(6);
   });
 
   it('only checks Ramesh in once he is inside', () => {
