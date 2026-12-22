@@ -1,4 +1,4 @@
-import { clamp, random, type Point } from './iso';
+import { clamp, random, type Point } from '@onplot/drawings';
 import { SITES } from './people';
 import * as data from './pune.data';
 

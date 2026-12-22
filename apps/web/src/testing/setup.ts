@@ -29,6 +29,8 @@ if (typeof window !== 'undefined') {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+  // Nothing is drawn in tests
+  window.HTMLCanvasElement.prototype.getContext = () => null;
   window.HTMLElement.prototype.scrollIntoView = () => {};
   window.Element.prototype.scrollTo = () => {};
   // Radix sliders and menus capture the pointer.

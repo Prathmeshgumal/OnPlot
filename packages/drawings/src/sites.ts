@@ -1,5 +1,6 @@
 import { clamp, type Painter, type Point3, type Shades } from './iso';
-import type { SiteKind } from './people';
+
+export type SiteKind = 'tower' | 'pour' | 'scaffold' | 'dig' | 'houses';
 
 /** add() queues something to draw; things further from the viewer are drawn first. */
 export type Add = (x: number, y: number, draw: () => void, bump?: number) => void;

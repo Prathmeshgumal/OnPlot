@@ -1,13 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { NetworkError } from '../api/errors';
-import { dashboardToday, site } from '../testing/fakes';
+import { dashboardToday, employee, site } from '../testing/fakes';
 import { renderWithProviders } from '../testing/render';
 import { DashboardPage } from './DashboardPage';
 
 // Leaflet needs a real browser; the page only relies on the days it passes and onOpen.
 vi.mock('./today/WorkingMap', () => ({
-  WorkingMap: (props: { days: { dayId: string }[]; refused: { id: string }[]; onOpen: (id: string) => void; focus?: { kind: string; id: string } | null }) => (
+  WorkingMap: (props: { days: { dayId: string }[]; refused: { id: string }[]; onOpen: (id: string) => void; onOpenSite: (id: string) => void; focus?: { kind: string; id: string } | null }) => (
     <div>
       <output data-testid="map-focus">{props.focus ? `${props.focus.kind}:${props.focus.id}` : 'none'}</output>
       <output data-testid="map-days">{props.days.map((d) => d.dayId).join(',') || 'none'}</output>
@@ -15,7 +15,16 @@ vi.mock('./today/WorkingMap', () => ({
       <button type="button" onClick={() => props.onOpen('d1')}>
         fake tag click
       </button>
+      <button type="button" onClick={() => props.onOpenSite('s1')}>
+        fake site click
+      </button>
     </div>
+  ),
+}));
+// The 3D map needs a real browser too.
+vi.mock('./today/SiteScene', () => ({
+  default: (props: { crew: { site: { name: string } }; onOpen: (id: string) => void }) => (
+    <button type="button" onClick={() => props.onOpen('d1')}>{`3D view of ${props.crew.site.name}`}</button>
   ),
 }));
 vi.mock('./attendance/AttendanceDrawer', () => ({
@@ -119,4 +128,31 @@ test('no refused attempts shows no list', async () => {
   renderWithProviders(<DashboardPage />, { api: { dashboard: vi.fn(async () => dashboardToday({ refused: [] })) } });
   await screen.findByText('Fri 25 Sep 2026');
   expect(screen.queryByRole('heading', { name: 'Refused attempts' })).toBeNull();
+});
+
+const withSite = () => ({
+  dashboard: vi.fn(async () => dashboardToday()),
+  listSites: vi.fn(async () => [site()]),
+  listEmployees: vi.fn(async () => [employee(), employee({ id: 'e9', name: 'Bala K' })]),
+});
+
+test('opening a site shows its 3D view and its people; All sites goes back', async () => {
+  const { user } = renderWithProviders(<DashboardPage />, { api: withSite() });
+  await user.click(await screen.findByRole('button', { name: /^Plot 7, 1 working/ }));
+  expect(await screen.findByRole('button', { name: '3D view of Plot 7' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^Ravi Kumar, Since 09:05/ })).toBeInTheDocument();
+  expect(screen.getByText('Bala K').closest('li')).toHaveTextContent('Not in yet');
+  await user.click(screen.getByRole('button', { name: /^Ravi Kumar, Since 09:05/ }));
+  expect(screen.getByTestId('drawer')).toHaveTextContent('d1');
+  await user.click(screen.getByRole('button', { name: 'All sites' }));
+  expect(screen.getByTestId('map-days')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Workers by site' })).toBeInTheDocument();
+});
+
+test('a site can be opened from the map, and a refused attempt goes back to the map of all sites', async () => {
+  const { user } = renderWithProviders(<DashboardPage />, { api: withSite() });
+  await user.click(await screen.findByRole('button', { name: 'fake site click' }));
+  expect(await screen.findByRole('button', { name: '3D view of Plot 7' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Amol Patil, show on map' }));
+  expect(screen.getByTestId('map-focus')).toHaveTextContent('refused:ev9');
 });

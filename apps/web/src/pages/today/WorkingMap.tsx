@@ -15,6 +15,8 @@ interface Props {
   sites: SiteDto[];
   tz: string;
   onOpen: (dayId: string) => void;
+  /** Opens a site's own 3D view. */
+  onOpenSite: (siteId: string) => void;
   height: number | string;
   /** A refused attempt or a working employee to fly to; `n` changes on every click so the same one can be shown again. */
   focus?: MapFocus | null;
@@ -38,7 +40,7 @@ function startBounds(days: DashboardMapDay[], sites: SiteDto[]): L.LatLngBounds 
   return points.length > 0 ? L.latLngBounds(points).pad(0.2) : INDIA_BOUNDS;
 }
 
-function Tags({ days, sites, tz, onOpen }: Omit<Props, 'height' | 'refused' | 'focus'>) {
+function Tags({ days, sites, tz, onOpen, onOpenSite }: Omit<Props, 'height' | 'refused' | 'focus'>) {
   const map = useMap();
   const [zoom, setZoom] = useState(() => map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
@@ -49,7 +51,7 @@ function Tags({ days, sites, tz, onOpen }: Omit<Props, 'height' | 'refused' | 'f
         key={b.siteId}
         position={[b.lat, b.lng]}
         icon={labelIcon(bubbleHtml(b))}
-        eventHandlers={{ click: () => map.flyTo([b.lat, b.lng], GROUP_BELOW_ZOOM + 1) }}
+        eventHandlers={{ click: () => onOpenSite(b.siteId) }}
       />
     ));
   }
@@ -119,7 +121,7 @@ function FocusPoint({ focus, refused, days, markers }: { focus: Props['focus']; 
 }
 
 /** Where each worker checked in today. Positions come from check-in only; nothing is tracked afterwards. */
-export function WorkingMap({ days, refused, sites, tz, onOpen, height, focus = null }: Props) {
+export function WorkingMap({ days, refused, sites, tz, onOpen, onOpenSite, height, focus = null }: Props) {
   const markers = useRef(new Map<string, L.CircleMarker>()).current;
   return (
     <MapContainer {...MAP_LIMITS} bounds={startBounds(days, sites)} style={{ height, borderRadius: 12 }} scrollWheelZoom>
@@ -150,7 +152,7 @@ export function WorkingMap({ days, refused, sites, tz, onOpen, height, focus = n
           </Tooltip>
         </CircleMarker>
       ))}
-      <Tags days={days} sites={sites} tz={tz} onOpen={onOpen} />
+      <Tags days={days} sites={sites} tz={tz} onOpen={onOpen} onOpenSite={onOpenSite} />
       {workingDay(focus, days) ? (
         <CircleMarker
           center={[workingDay(focus, days)!.checkInLat, workingDay(focus, days)!.checkInLng]}

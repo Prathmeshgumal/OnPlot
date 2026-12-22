@@ -1,5 +1,5 @@
 import { type Palette } from './city';
-import { lerp, mix, type Painter, type Point, type Point3, type Shades } from './iso';
+import { lerp, mix, type Painter, type Point, type Point3, type Shades } from '@onplot/drawings';
 import { STOREY, type Building } from './pune';
 
 /** Main colour, trim, and accent, in the spirit of Pune's apartment blocks and offices. */

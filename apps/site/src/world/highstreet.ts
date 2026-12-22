@@ -1,7 +1,7 @@
 import type { Add, Palette } from './city';
 import { drawTree } from './city';
-import { drawFigure } from './figure';
-import { clamp, mix, random, type Painter, type Point3, type Shades } from './iso';
+import { drawFigure } from '@onplot/drawings';
+import { clamp, mix, random, type Painter, type Point3, type Shades } from '@onplot/drawings';
 import type { Solid, Sprites } from './sprites';
 
 /** The café terrace on Balewadi High Street, along the front of the shopping building. */

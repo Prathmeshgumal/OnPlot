@@ -1,4 +1,4 @@
-import { clamp, Painter, project, type View } from './iso';
+import { clamp, Painter, project, type View } from '@onplot/drawings';
 import { ON_PROCESSOR } from './sprites';
 
 export interface Area {

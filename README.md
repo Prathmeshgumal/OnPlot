@@ -3,6 +3,7 @@
 Construction workforce attendance: geofenced check-in/check-out for workers, admin dashboard.
 
 - `packages/shared`: schemas, error codes, DTO types, geo maths (used by API, web, mobile)
+- `packages/drawings`: the drawn workers and building sites (used by the website and the dashboard)
 - `apps/api`: Fastify + Postgres REST API
 - `apps/web`: React admin dashboard (Vite + Mantine)
 - `apps/site`: public website (React, prerendered to static HTML)
@@ -51,6 +52,8 @@ docker compose up -d db
 pnpm --filter @onplot/web exec playwright install chromium   # once
 pnpm --filter @onplot/web e2e
 ```
+
+The 3D view of a site (Today page) loads streets from OpenFreeMap and building outlines from Overture Maps, both free and without a key. If the outlines can't be reached it uses OpenStreetMap's buildings. Before relying on it with many customers, host a copy of both.
 
 ## Public website
 

@@ -1,4 +1,4 @@
-import { clamp, lerp, Painter, project, unproject, type View } from './iso';
+import { clamp, lerp, Painter, project, unproject, type View } from '@onplot/drawings';
 import { SITES, siteOf, workerById, placeWorker, type SiteKind } from './people';
 import { flightOf, fold, FOLDED } from './flights';
 import { Journey } from './journey';

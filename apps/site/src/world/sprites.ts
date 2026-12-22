@@ -1,4 +1,4 @@
-import type { Painter, Point } from './iso';
+import type { Painter, Point } from '@onplot/drawings';
 
 /**
  * Asks for a picture to be painted by the processor. Graphics chips are quick at moving finished

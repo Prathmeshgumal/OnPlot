@@ -1,6 +1,6 @@
 import type { Add, Palette } from './city';
-import { drawFigure } from './figure';
-import { clamp, mix, random, type Painter, type Point, type Point3, type Shades } from './iso';
+import { drawFigure } from '@onplot/drawings';
+import { clamp, mix, random, type Painter, type Point, type Point3, type Shades } from '@onplot/drawings';
 import { BUS_STOPS, Frame, isFree, ROUTES, type Path } from './pune';
 
 type Kind = 'car' | 'auto' | 'bus';

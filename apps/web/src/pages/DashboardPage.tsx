@@ -1,22 +1,31 @@
 import { useQuery } from '@tanstack/react-query';
 import type { DashboardRefusedAttempt } from '@onplot/shared';
-import { ArrowUpRightIcon, MapPinIcon } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeftIcon, ArrowUpRightIcon, MapPinIcon } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { SwitchField } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
 import { PageError, PageLoader } from '../components/PageState';
 import { Panel, PanelHeader } from '../components/Panel';
 import { SimpleTable } from '../components/DataTable';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { queryKeys } from '../lib/queryKeys';
 import { refusedTitle, refusedWhere } from '../lib/refused';
+import { useTheme } from '../lib/theme';
 import { formatTime, formatWorkDate } from '../lib/time';
 import { useCompanyTz } from '../lib/useCompanySettings';
 import { useServices } from '../services';
 import { AttendanceDrawer } from './attendance/AttendanceDrawer';
+import { crewsBySite } from './today/crew';
+import { SitePeoplePanel, SitesPanel } from './today/CrewPanels';
+import { WorkerBadge } from './today/figures';
 import { visibleDays } from './today/workingMap';
 import { type MapFocus, WorkingMap } from './today/WorkingMap';
+
+/** Loaded only when a site is opened: the 3D map is large. */
+const SiteScene = lazy(() => import('./today/SiteScene'));
+const MAP_HEIGHT = 'clamp(360px, calc(100vh - 330px), 640px)';
 
 /** Earlier than any record: the dashboard's missed/review counts cover all time. */
 export const ALL_TIME_FROM = '2020-01-01';
@@ -91,10 +100,28 @@ export function DashboardPage() {
   const tz = useCompanyTz();
   const query = useQuery({ queryKey: queryKeys.dashboard, queryFn: () => api.dashboard(), refetchInterval: 60_000 });
   const sites = useQuery({ queryKey: queryKeys.sites, queryFn: () => api.listSites() });
+  const employees = useQuery({ queryKey: queryKeys.employees({ isActive: true }), queryFn: () => api.listEmployees({ isActive: true }) });
+  const { resolved: theme } = useTheme();
+  const [openSiteId, setOpenSiteId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const crews = useMemo(
+    () => crewsBySite(sites.data ?? [], query.data?.mapDays ?? [], employees.data ?? []),
+    [sites.data, query.data?.mapDays, employees.data],
+  );
+  const openCrew = crews.find((c) => c.site.id === openSiteId);
   const [showFinished, setShowFinished] = useState(false);
   const [openDayId, setOpenDayId] = useState<string | null>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
-  const show = (kind: MapFocus['kind'], id: string) => setFocus((f) => ({ kind, id, n: (f?.n ?? 0) + 1 }));
+  /** These are shown on the map of all sites, so go back to it first. */
+  const show = (kind: MapFocus['kind'], id: string) => {
+    openSite(null);
+    setFocus((f) => ({ kind, id, n: (f?.n ?? 0) + 1 }));
+  };
+  function openSite(id: string | null) {
+    setOpenSiteId(id);
+    setHoveredId(null);
+    if (id) setFocus(null);
+  }
 
   if (!query.data) {
     return query.isError ? <PageError error={query.error} onRetry={() => void query.refetch()} /> : <PageLoader />;
@@ -134,24 +161,51 @@ export function DashboardPage() {
 
       <div className="op-today">
         <Panel className="pb-4">
-          <PanelHeader title="On site today">
-            <SwitchField label="Also show finished today" checked={showFinished} onChange={setShowFinished} />
+          <PanelHeader title={openCrew ? openCrew.site.name : 'On site today'}>
+            {openCrew ? (
+              <Button variant="outline" size="sm" onClick={() => openSite(null)}>
+                <ArrowLeftIcon />
+                All sites
+              </Button>
+            ) : (
+              <SwitchField label="Also show finished today" checked={showFinished} onChange={setShowFinished} />
+            )}
           </PanelHeader>
           <div className="px-4 pt-2">
-            {d.mapDays.length === 0 ? <p className="text-muted-foreground mb-3 text-sm">No one has checked in yet today.</p> : null}
-            <WorkingMap
-              days={visibleDays(d.mapDays, showFinished)}
-              refused={d.refused}
-              sites={sites.data ?? []}
-              tz={tz}
-              onOpen={setOpenDayId}
-              focus={focus}
-              height="clamp(360px, calc(100vh - 330px), 640px)"
-            />
+            {d.mapDays.length === 0 && !openCrew ? <p className="text-muted-foreground mb-3 text-sm">No one has checked in yet today.</p> : null}
+            {openCrew ? (
+              <Suspense fallback={<div className="bg-muted animate-pulse rounded-xl" style={{ height: MAP_HEIGHT }} />}>
+                <SiteScene
+                  crew={openCrew}
+                  refused={d.refused.filter((r) => r.siteId === openCrew.site.id)}
+                  dark={theme === 'dark'}
+                  height={MAP_HEIGHT}
+                  hoveredId={hoveredId}
+                  onHover={setHoveredId}
+                  onOpen={setOpenDayId}
+                />
+              </Suspense>
+            ) : (
+              <WorkingMap
+                days={visibleDays(d.mapDays, showFinished)}
+                refused={d.refused}
+                sites={sites.data ?? []}
+                tz={tz}
+                onOpen={setOpenDayId}
+                onOpenSite={openSite}
+                focus={focus}
+                height={MAP_HEIGHT}
+              />
+            )}
           </div>
         </Panel>
 
 <div className="op-today-side grid gap-4">
+          {openCrew ? (
+            <SitePeoplePanel crew={openCrew} tz={tz} hoveredId={hoveredId} onHover={setHoveredId} onOpen={setOpenDayId} />
+          ) : crews.length > 0 ? (
+            <SitesPanel crews={crews} onOpen={openSite} />
+          ) : null}
           <Panel className="op-today-list">
             <PanelHeader title="Working now">
               <span className="text-muted-foreground op-num text-xs">{d.working.length}</span>
@@ -174,8 +228,9 @@ export function DashboardPage() {
                           type="button"
                           aria-label={`${w.name}, show check-in on map`}
                           aria-pressed={focus?.kind === 'working' && focus.id === w.employeeId}
-                          className="focus-visible:ring-ring/50 rounded-sm text-left font-medium outline-none focus-visible:ring-[3px]"
+                          className="focus-visible:ring-ring/50 flex items-center gap-2.5 rounded-sm text-left font-medium outline-none focus-visible:ring-[3px]"
                         >
+                          <WorkerBadge employeeId={w.employeeId} />
                           {w.name}
                         </button>
                       ),

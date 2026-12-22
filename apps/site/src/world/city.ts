@@ -1,4 +1,4 @@
-import { clamp, lerp, mix, random, type Painter, type Point, unproject } from './iso';
+import { clamp, lerp, mix, random, type Painter, type Point, unproject } from '@onplot/drawings';
 import { AREA, BUILDINGS, isFree, METRO_LINE, PARKS, ROADS, ROUTES, STREAMS, WATER } from './pune';
 import type { Solid, Sprites } from './sprites';
 
