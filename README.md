@@ -5,6 +5,7 @@ Construction workforce attendance: geofenced check-in/check-out for workers, adm
 - `packages/shared`: schemas, error codes, DTO types, geo maths (used by API, web, mobile)
 - `apps/api`: Fastify + Postgres REST API
 - `apps/web`: React admin dashboard (Vite + Mantine)
+- `apps/site`: public website (React, prerendered to static HTML)
 - `apps/mobile`: React Native Android app (Android 10+) for workers and admins
 - Design spec: `docs/superpowers/specs/2026-09-25-ve-hr-phase1-design.md`
 
@@ -50,6 +51,16 @@ docker compose up -d db
 pnpm --filter @ve/web exec playwright install chromium   # once
 pnpm --filter @ve/web e2e
 ```
+
+## Public website
+
+```bash
+pnpm --filter @ve/site dev                # http://localhost:5174 (needs no API or database)
+pnpm --filter @ve/site build              # static files in apps/site/dist
+```
+
+- The map is drawn on a canvas. `src/world/timeline.ts` sets where the camera goes at each scroll stop, `people.ts` holds the sample sites and workers, and `sites.ts` draws each building site.
+- Deploy it as its own Vercel project with **Root Directory** `apps/site`. It has no environment variables.
 
 ## Checks
 
