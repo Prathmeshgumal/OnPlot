@@ -1,5 +1,14 @@
 import type { Painter, Point } from './iso';
 
+/**
+ * Asks for a picture to be painted by the processor. Graphics chips are quick at moving finished
+ * pictures but slow at painting thousands of thin lines, which is what goes into these.
+ */
+export const ON_PROCESSOR: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+
+/** A new canvas, on the page or in a worker, where there is no page. */
+const blank = () => (typeof document === 'undefined' ? (new OffscreenCanvas(1, 1) as unknown as HTMLCanvasElement) : document.createElement('canvas'));
+
 interface Sprite {
   image: HTMLCanvasElement;
   /** Where the image sat, and where the first corner was, when it was drawn. */
@@ -7,7 +16,11 @@ interface Sprite {
   top: number;
   x: number;
   y: number;
-  /** The last frame that used it. */
+  /** The zoom and light it was drawn for. */
+  s: number;
+  light: string;
+  /** The frames when it was drawn, and last used. */
+  made: number;
   used: number;
 }
 
@@ -20,47 +33,66 @@ export interface Solid {
 }
 
 /** Making pictures may take this many milliseconds of a frame; the rest wait for the next one. */
-const TIME = 5;
+const TIME = { resting: 6, moving: 3 };
+/** While the camera moves, a picture may be this much off in size, and this many frames behind in colour. */
+const STRETCH = { min: 0.6, max: 1.25 };
+const BEHIND = 12;
 /** Pictures may hold this many times the pixels on screen, to keep memory in check. */
 const SCREENS = 7;
 
 /**
- * Pictures of buildings, trees and the metro track, kept for as long as the zoom and the light stay the same.
- * Moving the map then only moves the pictures.
+ * Pictures of buildings, trees and the metro track, so they are not drawn from scratch on every frame.
+ * While the camera flies, the pictures are stretched to fit and a few are renewed each frame.
+ * Once it rests, each is drawn again at exactly the right size, so everything ends up sharp.
  */
 export class Sprites {
   private kept = new Map<Solid, Sprite>();
-  private key = '';
-  private steady = false;
+  private s = 0;
+  private light = '';
+  private resting = false;
+  private exact = false;
   private spent = 0;
   private count = 0;
   private pixels = 0;
 
-  frame(key: string) {
-    this.steady = key === this.key;
-    if (!this.steady) for (const b of this.kept.keys()) this.drop(b);
-    this.key = key;
+  /** exact: never make do with a stretched or slightly old picture. */
+  frame(s: number, light: string, exact: boolean) {
+    this.exact = exact;
+    this.resting = exact || (s === this.s && light === this.light);
+    this.s = s;
+    this.light = light;
     this.spent = 0;
     this.count++;
+  }
+
+  /** Is this picture good enough for now? */
+  private fits(q: Sprite) {
+    const k = this.s / q.s;
+    if (this.resting) return k === 1 && q.light === this.light;
+    return k > STRETCH.min && k < STRETCH.max && (q.light === this.light || this.count - q.made < BEHIND);
   }
 
   /** Things that look the same can share one picture: pass the same solid, and how far this one is from it. */
   draw(p: Painter, b: Solid, paint: () => void, dx = 0, dy = 0) {
     const ratio = p.g.getTransform().a;
     let sprite = this.kept.get(b);
-    if (!sprite) {
-      if (!this.steady || this.spent > TIME) return paint();
-      const start = performance.now();
-      sprite = this.make(p, b, paint, ratio, dx, dy);
-      this.spent += performance.now() - start;
+    if (!sprite || !this.fits(sprite)) {
+      if (this.spent < (this.resting ? TIME.resting : TIME.moving)) {
+        const start = performance.now();
+        if (sprite) this.drop(b);
+        sprite = this.make(p, b, paint, ratio, dx, dy);
+        if (sprite) this.kept.set(b, sprite);
+        this.spent += performance.now() - start;
+      } else if (this.exact) return paint();
       if (!sprite) return paint();
-      this.kept.set(b, sprite);
     }
     sprite.used = this.count;
     const [x, y] = p.p(b.outline[0]![0] + dx, b.outline[0]![1] + dy);
-    const snap = (v: number) => Math.round(v * ratio) / ratio;
     const { image } = sprite;
-    p.g.drawImage(image, snap(sprite.left + x - sprite.x), snap(sprite.top + y - sprite.y), image.width / ratio, image.height / ratio);
+    const k = this.s / sprite.s;
+    // Whole pixels keep it sharp, but would make it tremble while the size changes
+    const snap = k === 1 ? (v: number) => Math.round(v * ratio) / ratio : (v: number) => v;
+    p.g.drawImage(image, snap(x + (sprite.left - sprite.x) * k), snap(y + (sprite.top - sprite.y) * k), (image.width / ratio) * k, (image.height / ratio) * k);
   }
 
   private drop(b: Solid) {
@@ -87,50 +119,16 @@ export class Sprites {
       for (const [other, q] of this.kept) if (q.used < this.count - 1) this.drop(other);
       if (this.pixels + width * height > room) return undefined;
     }
-    const image = document.createElement('canvas');
+    const image = blank();
     image.width = width;
     image.height = height;
     this.pixels += width * height;
-    const g = image.getContext('2d')!;
+    const g = image.getContext('2d', ON_PROCESSOR)!;
     g.setTransform(ratio, 0, 0, ratio, -left * ratio, -top * ratio);
     g.lineJoin = 'round';
     p.g = g;
     paint();
     p.g = screen;
-    return { image, left, top, x: base[0]![0], y: base[0]![1], used: this.count };
-  }
-}
-
-/** One screen-sized picture of everything lying on the ground, kept while the camera and the light hold still. */
-export class Layer {
-  private image: HTMLCanvasElement | undefined;
-  private key = '';
-  private ready = false;
-
-  draw(p: Painter, key: string, paint: () => void) {
-    if (key !== this.key) {
-      this.key = key;
-      this.ready = false;
-      return paint();
-    }
-    const screen = p.g;
-    const { width, height } = screen.canvas;
-    this.image ??= document.createElement('canvas');
-    const { image } = this;
-    const g = image.getContext('2d')!;
-    if (!this.ready) {
-      image.width = width;
-      image.height = height;
-      g.setTransform(screen.getTransform());
-      g.lineJoin = 'round';
-      p.g = g;
-      paint();
-      p.g = screen;
-      this.ready = true;
-    }
-    screen.save();
-    screen.setTransform(1, 0, 0, 1, 0, 0);
-    screen.drawImage(image, 0, 0);
-    screen.restore();
+    return { image, left, top, x: base[0]![0], y: base[0]![1], s, light: this.light, made: this.count, used: this.count };
   }
 }

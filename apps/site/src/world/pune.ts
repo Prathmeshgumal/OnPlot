@@ -196,3 +196,26 @@ export const isFree = (x: number, y: number, margin: number) =>
   !(cells.get(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`) ?? []).some(
     ({ box: [a, b, c, d] }) => x > a - margin && x < c + margin && y > b - margin && y < d + margin,
   );
+
+const within = (o: readonly Point[], x: number, y: number) => {
+  let hit = false;
+  for (let i = 0, j = o.length - 1; i < o.length; j = i++) {
+    const [ax, ay] = o[i]!;
+    const [bx, by] = o[j]!;
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit;
+  }
+  return hit;
+};
+
+/**
+ * Is this spot behind a building? A place d metres nearer the viewer on both axes shows d metres lower
+ * on screen, so a building there hides the spot when it is at least that tall.
+ */
+export function isHidden(x: number, y: number, z = 0): boolean {
+  for (let d = 2; d < 60; d += 3) {
+    const [u, v] = [x + d, y + d];
+    for (const b of cells.get(`${Math.floor(u / CELL)},${Math.floor(v / CELL)}`) ?? [])
+      if (b.h > z + d && u > b.box[0] && u < b.box[2] && v > b.box[1] && v < b.box[3] && within(b.outline, u, v)) return true;
+  }
+  return false;
+}

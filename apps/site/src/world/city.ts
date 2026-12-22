@@ -133,6 +133,35 @@ function paintTree(p: Painter, t: Tree, c: Palette) {
   drawTree(p, t.x, t.y, t.r, mix(dark!, c.right, 0.34), mix(light!, c.roof, 0.3));
 }
 
+/** The map is prepared in squares of this many metres. */
+const TILE = 90;
+/** How far a square's contents can be seen from its middle, with the longest road pieces and shadows. */
+const REACH = 75;
+
+/** Cuts lines into short pieces, grouped by square of the map, so streets off screen can be skipped. */
+function squares(lines: readonly (readonly Point[])[]) {
+  const found = new Map<string, { x: number; y: number; path: Path2D }>();
+  for (const line of lines) {
+    let last = '';
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1]!, line[i]!];
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 30);
+      for (let k = 0; k < n; k++) {
+        const from: Point = [lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)];
+        const to: Point = [lerp(a[0], b[0], (k + 1) / n), lerp(a[1], b[1], (k + 1) / n)];
+        const [u, v] = [Math.floor((from[0] + to[0]) / 2 / TILE), Math.floor((from[1] + to[1]) / 2 / TILE)];
+        const key = `${u},${v}`;
+        let square = found.get(key);
+        if (!square) found.set(key, (square = { x: (u + 0.5) * TILE, y: (v + 0.5) * TILE, path: new Path2D() }));
+        if (last !== key) square.path.moveTo(...from);
+        square.path.lineTo(...to);
+        last = key;
+      }
+    }
+  }
+  return [...found.values()];
+}
+
 let ground: ReturnType<typeof prepare> | undefined;
 
 /** Streets, parks and water as ready-made shapes, in plain metres. */
@@ -149,7 +178,7 @@ function prepare() {
     parks: shape(PARKS, true),
     water: shape(WATER, true),
     streams: shape(STREAMS, false),
-    roads: ROADS.map((r) => ({ width: r.width, path: shape(r.lines, false) })),
+    roads: ROADS.map((r) => ({ width: r.width, squares: squares(r.lines) })),
     middles: shape(ROUTES.filter((r) => !r.oneWay).map((r) => r.path.points), false),
     lanes: shape(ROUTES.filter((r) => r.oneWay && r.width > 7).map((r) => r.path.points), false),
   };
@@ -202,9 +231,10 @@ export function drawRipples(p: Painter, t: number) {
   });
 }
 
-export function drawStreets(p: Painter, c: Palette, flat: number) {
+export function drawStreets(p: Painter, c: Palette, flat: number, visible: (x: number, y: number, reach: number) => boolean) {
   ground ??= prepare();
-  const { roads, middles, lanes } = ground;
+  const { middles, lanes } = ground;
+  const roads = ground.roads.map((r) => ({ width: r.width, near: r.squares.filter((q) => visible(q.x, q.y, REACH)) }));
   const s = p.v.s;
   p.ground((g) => {
     g.lineCap = 'round';
@@ -215,13 +245,13 @@ export function drawStreets(p: Painter, c: Palette, flat: number) {
       for (const r of roads)
         if (r.width > 4) {
           g.lineWidth = r.width + (r.width > 6 ? 4.4 : 2);
-          g.stroke(r.path);
+          for (const q of r.near) g.stroke(q.path);
         }
     }
     g.strokeStyle = c.road;
     for (const r of roads) {
       g.lineWidth = Math.max(r.width, flat * r.width * 1.25);
-      g.stroke(r.path);
+      for (const q of r.near) g.stroke(q.path);
     }
     if (!flat && s > 1.4) {
       g.lineCap = 'butt';
@@ -237,7 +267,6 @@ export function drawStreets(p: Painter, c: Palette, flat: number) {
   });
 }
 
-const TILE = 180;
 let shadows: { x: number; y: number; path: Path2D; plots: Path2D }[] | undefined;
 
 /** Building shadows falling to the right, prepared once in squares of the map. */
@@ -269,7 +298,7 @@ function prepareShadows() {
 export function drawShadows(p: Painter, alpha: number, visible: (x: number, y: number, reach: number) => boolean) {
   if (alpha <= 0) return;
   shadows ??= prepareShadows();
-  const near = shadows.filter((q) => visible(q.x, q.y, TILE));
+  const near = shadows.filter((q) => visible(q.x, q.y, REACH));
   p.ground((g) => {
     g.fillStyle = `rgba(6,16,30,${alpha})`;
     for (const q of near) g.fill(q.path);
@@ -280,7 +309,7 @@ export function drawShadows(p: Painter, alpha: number, visible: (x: number, y: n
 export function drawPlots(p: Painter, color: string, alpha: number, visible: (x: number, y: number, reach: number) => boolean) {
   if (alpha <= 0) return;
   shadows ??= prepareShadows();
-  const near = shadows.filter((q) => visible(q.x, q.y, TILE));
+  const near = shadows.filter((q) => visible(q.x, q.y, REACH));
   p.ground((g) => {
     g.globalAlpha = alpha;
     g.strokeStyle = color;

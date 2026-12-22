@@ -1,5 +1,7 @@
 import { clamp, lerp, Painter, project, unproject, type View } from './iso';
 import { SITES, siteOf, workerById, placeWorker, type SiteKind } from './people';
+import { flightOf, fold, FOLDED } from './flights';
+import { Journey } from './journey';
 import { drawFrame, type Frame, type Hit } from './renderer';
 import {
   arrivalAt,
@@ -7,7 +9,6 @@ import {
   momentAt,
   PHONE_ASPECT,
   phoneCrop,
-  shrinkAt,
   STOPS,
   viewAt,
   VIEWPOINT,
@@ -74,6 +75,11 @@ export class Experience {
   /** Until when to draw as often as the screen can show, in ms. */
   private busyUntil = 0;
   private drawn = '';
+  private journey: Journey | undefined;
+  /** Until when the current flight counts as fast, in ms. */
+  private fastUntil = 0;
+  /** When the page was last quiet enough to start preparing the next flight. */
+  private restingSince = 0;
   private started = performance.now();
   private still = matchMedia('(prefers-reduced-motion: reduce)');
   private abort = new AbortController();
@@ -102,6 +108,7 @@ export class Experience {
     cancelAnimationFrame(this.frame);
     this.abort.abort();
     this.observer.disconnect();
+    this.journey?.clear();
   }
 
   /** Hand the camera back to the scroll story. */
@@ -177,6 +184,23 @@ export class Experience {
     this.fly = this.bound({ x, y, s: this.limitZoom(s) });
   }
 
+  private ratio = 1;
+
+  /** Uses spare time to paint the flights on either side of this scene. */
+  private prepare(now: number, ms: number) {
+    if (this.still.matches || now < this.fastUntil) {
+      this.restingSince = now;
+      return;
+    }
+    // Let the scene itself settle first
+    if (now - this.restingSince < 120) return;
+    const { index, travel, hold } = this.moment;
+    if (hold >= FOLDED) return;
+    // From the last scene, the flight after it is the zoom onto the owner's phone
+    const sides = travel < 1 ? [index] : [index + 1, index];
+    this.journey?.prepare(sides.filter((i) => i > 0), ms);
+  }
+
   private measure() {
     const { canvas } = this.o;
     const w = canvas.clientWidth;
@@ -190,6 +214,11 @@ export class Experience {
     }
     this.p.g.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawn = '';
+    if (!this.journey || w !== this.screen.w || h !== this.screen.h || dpr !== this.ratio) {
+      this.journey?.clear();
+      this.journey = new Journey({ w, h, mobile: w < 860 }, dpr, this.time);
+    }
+    this.ratio = dpr;
     this.screen = { w, h, mobile: w < 860 };
     this.ranges = this.o.sections().map((el) => ({
       start: el.offsetTop,
@@ -339,7 +368,10 @@ export class Experience {
     if (scroll !== this.lastScroll || this.pointers.size || this.fly || this.releasing || gliding) this.busyUntil = now + 400;
     this.lastScroll = scroll;
     // Nobody is moving the map: a steady, lower rate is enough for walking people and slow trains
-    if (now > this.busyUntil && now - this.last < 1000 / IDLE_FPS - 4) return;
+    if (now > this.busyUntil && now - this.last < 1000 / IDLE_FPS - 4) {
+      this.prepare(now, 11);
+      return;
+    }
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     let m = momentAt(scroll, this.ranges);
@@ -356,6 +388,7 @@ export class Experience {
     this.steer(dt, scroll);
     const script = viewAt(m, screen);
     const k = this.weight;
+    const before = this.view;
     this.view = this.user
       ? {
           ...script,
@@ -365,6 +398,10 @@ export class Experience {
         }
       : script;
 
+    const zoomed = Math.abs(Math.log(this.view.s / before.s));
+    const slid = Math.hypot(this.view.x - before.x, this.view.y - before.y) * this.view.s;
+    if (zoomed > 0.006 || slid > 10) this.fastUntil = now + 120;
+
     const t = this.time();
     const minutes = clockAt(m) + (t % 3600) / 60;
     const arrival = arrivalAt(m);
@@ -372,18 +409,17 @@ export class Experience {
     const selected = this.picked ?? (settled ? (stop.focus ?? null) : null);
 
     const free = stop.id === 'hero' && this.user !== null && !this.releasing;
-    const shrink = owner ? shrinkAt(m.hold) : 0;
+    const { shrink, flat, crop: visible } = fold(m, screen);
     const joy = owner ? clamp((m.hold - 0.55) / 0.25) : 0;
     const crop = phoneCrop(screen, PHONE_ASPECT);
     const rect = owner ? this.o.phoneScreen() : undefined;
     const scale = rect ? rect.height / crop.height : 1;
 
-    const flat = clamp((shrink - 0.5) / 0.4);
-    const inset = { x: ((screen.w - crop.width) / 2) * shrink, y: ((screen.h - crop.height) / 2) * shrink };
     // Once it is a flat street map nothing on it moves, so one drawing is enough
     const still = flat === 1 ? Object.values(this.view).join() : '';
-    if (!still || still !== this.drawn) this.draw(this.view, { t, minutes, selected, arrival, shade: owner ? 1 - m.travel : stop.id === 'hero' ? 1 - k : 1, shrink, flat, inset });
+    if (!still || still !== this.drawn) this.draw(this.view, { t, minutes, selected, arrival, shade: owner ? 1 - m.travel : stop.id === 'hero' ? 1 - k : 1, shrink, flat, crop: visible });
     this.drawn = still;
+    this.prepare(now, 5);
     this.shrinkMap(shrink, crop, rect, scale);
     this.o.onFrame({
       moment: m,
@@ -400,21 +436,23 @@ export class Experience {
 
   private draw(
     view: View,
-    f: Pick<Frame, 't' | 'minutes' | 'selected' | 'arrival' | 'shade' | 'flat'> & { shrink: number; inset: { x: number; y: number } },
+    f: Pick<Frame, 't' | 'minutes' | 'selected' | 'arrival' | 'shade' | 'flat' | 'crop'> & { shrink: number },
   ) {
     const { screen, p } = this;
-    const crop = { ...f.inset, w: screen.w - 2 * f.inset.x, h: screen.h - 2 * f.inset.y };
+    const { crop } = f;
     p.g.save();
     if (f.shrink) {
       p.g.beginPath();
       p.g.rect(crop.x, crop.y, crop.w, crop.h);
       p.g.clip();
     }
+    const route = flightOf(this.moment);
+    const flying = !this.user && !!route && this.last < this.fastUntil && !!this.journey?.show(p, route.leg, route.k, view);
     this.hits = drawFrame(p, {
       ...f,
       view,
       screen,
-      crop,
+      mode: flying ? 'flight' : 'live',
       hovered: this.hovered,
       // On the phone, the app's own name tags take over
       siteLabels: f.shrink < 0.2,
