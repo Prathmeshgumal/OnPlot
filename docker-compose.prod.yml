@@ -1,0 +1,36 @@
+# Production: Postgres + API on one server, behind Caddy.
+# Needs a .env next to this file with DB_PASSWORD, and apps/api/.env for the API settings.
+#   docker compose -f docker-compose.prod.yml up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ve
+      POSTGRES_DB: ve
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - vehr-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 've', '-d', 've']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    image: vehr-api
+    restart: unless-stopped
+    env_file: apps/api/.env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_URL: postgres://ve:${DB_PASSWORD}@db:5432/ve
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  vehr-pgdata:
+    external: true
