@@ -1,5 +1,5 @@
 import { lookAt, paintPicture, type Look } from './flights';
-import { clamp, Painter, project, type View } from './iso';
+import { clamp, Painter, project, type View } from '@onplot/drawings';
 import type { Job } from './pictures.worker';
 import { ON_PROCESSOR } from './sprites';
 import type { Screen } from './timeline';

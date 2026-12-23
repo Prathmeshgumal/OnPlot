@@ -1,5 +1,5 @@
 import type { Area } from './floor';
-import { clamp, type Painter, type View } from './iso';
+import { clamp, type Painter, type View } from '@onplot/drawings';
 import { drawFrame, skyAt } from './renderer';
 import { arrivalAt, clockAt, PHONE_ASPECT, phoneCrop, shrinkAt, STOPS, viewAt, type Moment, type Screen } from './timeline';
 

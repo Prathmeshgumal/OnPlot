@@ -1,5 +1,5 @@
 import { paintPicture, type Order } from './flights';
-import { Painter } from './iso';
+import { Painter } from '@onplot/drawings';
 import { ON_PROCESSOR } from './sprites';
 
 export interface Job extends Order {

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { BUILDINGS, ROADS } from '../world/pune';
-import { clamp } from '../world/iso';
+import { clamp } from '@onplot/drawings';
 import { formatTime, SITES, siteOf, workerById, WORKERS } from '../world/people';
 import { APP, OPENING, OWNER_MAP, type PhoneStep } from '../world/timeline';
 

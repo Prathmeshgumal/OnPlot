@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mix, project, unproject } from './iso';
+import { mix, project, unproject } from '@onplot/drawings';
 import { at, formatTime, formatWorked, isWorking, placeWorker, SITES, siteOf, workerById, WORKERS, workingCount } from './people';
 import { BUILDINGS } from './pune';
 import { OPENING, arrivalAt, clockAt, momentAt, STOPS, viewAt } from './timeline';

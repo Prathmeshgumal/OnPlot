@@ -1,6 +1,6 @@
-import type { Job } from './figure';
+import type { Job, SiteKind } from '@onplot/drawings';
 
-export type SiteKind = 'tower' | 'pour' | 'scaffold' | 'dig' | 'houses';
+export type { SiteKind };
 
 export interface Site {
   id: SiteKind;

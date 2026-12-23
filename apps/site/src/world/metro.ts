@@ -1,6 +1,6 @@
 import type { Add, Palette } from './city';
-import { drawFigure } from './figure';
-import { clamp, lerp, mix, type Painter, type Point, type Point3, type Shades } from './iso';
+import { drawFigure } from '@onplot/drawings';
+import { clamp, lerp, mix, type Painter, type Point, type Point3, type Shades } from '@onplot/drawings';
 import { Frame, METRO_LINE, Path } from './pune';
 import type { Solid, Sprites } from './sprites';
 

@@ -1,0 +1,1 @@
+export default { root: import.meta.dirname, base:'./', server:{port:5196,strictPort:true}, build:{ outDir:'dist', rollupOptions:{ input:{ index:import.meta.dirname+'/index.html', phone:import.meta.dirname+'/phone.html' } } } }

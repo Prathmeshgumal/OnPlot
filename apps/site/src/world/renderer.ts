@@ -1,9 +1,9 @@
 import { drawBuilding } from './architecture';
 import { drawLand, drawPlots, drawRipples, drawShadows, drawStreets, riverInView, drawStreetTree, TREES, type Palette } from './city';
-import { drawFigure } from './figure';
+import { drawFigure } from '@onplot/drawings';
 import { Bridges, Floor, type Area, type Paint } from './floor';
 import { drawHighStreet, drawHighStreetGround } from './highstreet';
-import { clamp, lerp, mix, Painter, rgba, type View } from './iso';
+import { clamp, lerp, mix, Painter, rgba, type View } from '@onplot/drawings';
 import { drawMetro, isUnderMetro } from './metro';
 import {
   isWorking,
@@ -15,7 +15,7 @@ import {
   type SiteKind,
 } from './people';
 import { BUILDINGS, isHidden } from './pune';
-import { drawSite, drawSiteGround, drawSiteRing } from './sites';
+import { drawSite, drawSiteGround, drawSiteRing } from '@onplot/drawings';
 import { ARRIVAL, type arrivalAt, type Screen } from './timeline';
 import { Sprites } from './sprites';
 import { drawTraffic } from './traffic';

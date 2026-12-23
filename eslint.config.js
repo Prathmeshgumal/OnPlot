@@ -14,6 +14,7 @@ export default tseslint.config(
       'apps/mobile/*.js',
       'apps/mobile/scripts/**',
       '.superpowers/**',
+      'docs/mockups/**',
     ],
   },
   js.configs.recommended,

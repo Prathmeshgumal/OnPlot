@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { WorkerPhone } from './components/AppScreens';
 import { OwnerBack, OwnerFront } from './components/Owner';
 import { WorkerCard } from './components/WorkerCard';
-import { clamp } from './world/iso';
+import { clamp } from '@onplot/drawings';
 import { Experience, type FrameInfo } from './world/experience';
 import { formatTime, formatWorked, SITES, workerById, workingCount } from './world/people';
 import { ARRIVAL, OPENING, STOPS, type PhoneStep, type StopId } from './world/timeline';

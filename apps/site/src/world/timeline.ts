@@ -1,4 +1,4 @@
-import { clamp, ease, lerp, type View } from './iso';
+import { clamp, ease, lerp, type View } from '@onplot/drawings';
 import { at, SITES, WORKERS, type SiteKind } from './people';
 
 export type StopId = 'hero' | 'checkin' | 'hours' | 'review' | 'reminder' | 'export' | 'owner';
